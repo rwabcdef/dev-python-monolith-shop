@@ -1,0 +1,10 @@
+# Build context for nginx/Dockerfile is the repo root: send only what it needs.
+**/node_modules
+**/.venv
+**/__pycache__
+frontend/dist
+backend
+tests
+db
+postman
+.git

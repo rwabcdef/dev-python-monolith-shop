@@ -1,0 +1,135 @@
+{
+  "realm": "shop",
+  "displayName": "Python Monolith Shop",
+  "enabled": true,
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": false,
+  "loginWithEmailAllowed": true,
+  "resetPasswordAllowed": false,
+  "rememberMe": true,
+  "sslRequired": "none",
+  "accessTokenLifespan": 1800,
+  "ssoSessionIdleTimeout": 7200,
+  "roles": {
+    "realm": [
+      {
+        "name": "offline_access",
+        "description": "${role_offline-access}"
+      },
+      {
+        "name": "uma_authorization",
+        "description": "${role_uma_authorization}"
+      },
+      {
+        "name": "shop-customer",
+        "description": "Can browse and place orders"
+      },
+      {
+        "name": "shop-admin",
+        "description": "Can manage catalogue, customers and orders"
+      },
+      {
+        "name": "default-roles-shop",
+        "description": "Roles given to every user, including self-registered ones",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "offline_access",
+            "uma_authorization",
+            "shop-customer"
+          ]
+        }
+      }
+    ]
+  },
+  "defaultRole": {
+    "name": "default-roles-shop"
+  },
+  "clients": [
+    {
+      "clientId": "shop-frontend",
+      "name": "Shop web app (also used by Postman and the API tests)",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "http://localhost:27402/*",
+        "http://localhost:27403/*",
+        "http://localhost:27405/*",
+        "https://oauth.pstmn.io/v1/callback"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "rootUrl": "http://localhost:27402",
+      "baseUrl": "/",
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:27402/*##http://localhost:27403/*##http://localhost:27405/*"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "admin",
+      "email": "admin@shop.local",
+      "emailVerified": true,
+      "firstName": "Alice",
+      "lastName": "Admin",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-shop",
+        "shop-customer",
+        "shop-admin"
+      ]
+    },
+    {
+      "username": "customer1",
+      "email": "customer1@shop.local",
+      "emailVerified": true,
+      "firstName": "Chris",
+      "lastName": "Customer",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "customer123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-shop",
+        "shop-customer"
+      ]
+    },
+    {
+      "username": "customer2",
+      "email": "customer2@shop.local",
+      "emailVerified": true,
+      "firstName": "Dana",
+      "lastName": "Buyer",
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "customer123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-shop",
+        "shop-customer"
+      ]
+    }
+  ]
+}
