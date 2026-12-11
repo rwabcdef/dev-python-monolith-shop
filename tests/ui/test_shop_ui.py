@@ -60,8 +60,25 @@ def cart_count(drv: WebDriver) -> str:
 
 # -------------------------------------------------------------------- tests
 def test_home_lists_products(driver):
+
+    # wait for shop page to load (i.e. be rendered)
     open_shop(driver)
+
+    # wait for html element, with id result-count to be rendered and for it to contain '23 products'.
+    # <p ... data-testid="result-count">23 products</p>
+    #
+    #tid("result-count")
+    # → ("css selector", '[data-testid="result-count"]')
+    # EC.text_to_be_present_in_element(...) returns a predicate
+    # (a function that returns True or False (or something truthy or falsy)).
+    #
+    # wait(driver).until() calls it every 0.5S until a true or false is returned or timeout
     wait(driver).until(EC.text_to_be_present_in_element(tid("result-count"), "23 products"))
+
+
+    #driver.find_elements(*tid("product-card"))
+    # same as:
+    # driver.find_elements("css selector", '[data-testid="product-card"]')
     assert len(driver.find_elements(*tid("product-card"))) == 12  # first page
 
 

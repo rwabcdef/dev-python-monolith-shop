@@ -1,0 +1,90 @@
+
+Where the API base URL comes from (http://localhost:27402/api/)
+================================================================
+
+The URL is assembled in three places. Each part comes from a different layer.
+
+1. localhost:27402 - Docker Compose port mapping
+
+   docker-compose.yml (nginx service):
+       ports:
+         - "${SHOP_HTTP_PORT:-27402}:8080"   # operational
+
+   Host port 27402 maps to port 8080 inside the nginx container. It defaults to
+   27402 and can be overridden with SHOP_HTTP_PORT in .env. The next line maps
+   27403 to 8081 for the testing site.
+
+2. /api/ routing - nginx
+
+   nginx/nginx.conf:
+       listen 8080;
+       location /api/ {
+           proxy_pass http://shop_app;      # upstream -> app:8000
+       }
+
+   nginx sends anything under /api/ to the FastAPI container. proxy_pass has no
+   path after the host, so the request path, including /api, is forwarded
+   unchanged. Other paths serve the React app, and /auth/ goes to Keycloak.
+
+3. /api prefix - FastAPI
+
+   backend/app/main.py:
+       api = APIRouter(prefix="/api")
+
+   Every route router is included under this prefix, so /products becomes
+   /api/products. The docs are at /api/docs, /api/redoc and /api/openapi.json
+   to match.
+
+End to end:
+
+   browser -> localhost:27402/api/products
+           -> nginx :8080, location /api/ matches -> app:8000/api/products
+           -> FastAPI router prefix /api + route /products
+
+So the /api prefix belongs to the app itself, and nginx only uses it to decide
+where to send requests. If you run uvicorn directly on port 8000, the URL is
+still localhost:8000/api/products.
+
+The other clients use the same base URL:
+   - Postman: baseUrl in the environment files (postman/*.postman_environment.json).
+   - Tests: BASE_URL in tests/conftest.py.
+   - Vite dev server: proxies /api to 27402 in frontend/vite.config.ts.
+   - Frontend: calls the relative path /api/..., so it always talks to whatever
+     host served it.
+
+----------------------------------------------------------------------------------------
+
+api request:
+http://localhost:27402/api/products/21
+
+is handled by:
+
+# backend\app\api\routes\products.py
+
+@router.get("/{prd_id}", response_model=Product)
+def get_product(
+    prd_id: int,
+    user: CurrentUser | None = Depends(get_optional_user),
+    svc: ProductService = Depends(product_service),
+):
+    return svc.get(prd_id, include_inactive=user is not None and user.is_admin)
+
+fastapi.Depends is the fastapi dependency injection mechanism.
+
+----------------------------------------------------------------------------------------
+
+// api request that needs authentication
+//
+// uses: dependencies=[Depends(require_admin)])
+//
+@router.post("", response_model=Product, status_code=status.HTTP_201_CREATED,
+             dependencies=[Depends(require_admin)])
+def create_product(data: ProductIn, svc: ProductService = Depends(product_service)):
+    return svc.create(data)
+
+// Authentication call stack
+require_admin                    auth.py:74   not an admin           → 403
+ └─ get_current_user             auth.py:68   no user                → 401 "Not authenticated"
+     └─ get_optional_user        auth.py:62   header present? decode it, otherwise None
+         └─ _bearer (HTTPBearer) auth.py:16   reads "Authorization: Bearer <token>"
+                                              (auto_error=False: a missing header gives None, not an error)    
