@@ -44,6 +44,23 @@ def testing_stack():
         reset_test_database()
 
 
+class ApiClient(requests.Session):
+    """requests.Session that prefixes relative paths with base_url and sets a default timeout."""
+
+    def __init__(self, base_url: str, token: str | None = None):
+        super().__init__()
+        self.base_url = base_url.rstrip("/")
+        self.headers.update({"Accept": "application/json"})
+        if token:
+            self.headers["Authorization"] = f"Bearer {token}"
+
+    def request(self, method, url, *args, **kwargs):
+        if not url.startswith("http"):
+            url = f"{self.base_url}/{url.lstrip('/')}"
+        kwargs.setdefault("timeout", 5)
+        return super().request(method, url, *args, **kwargs)
+
+
 def get_token(user: str) -> str:
     username, password = USERS[user]
     r = requests.post(
@@ -69,3 +86,39 @@ def base_url() -> str:
 @pytest.fixture(scope="session")
 def tokens() -> dict[str, str]:
     return {user: get_token(user) for user in USERS}
+
+
+@pytest.fixture(scope="session")
+def api_client():
+    """Factory: api_client(token=None) -> ApiClient for the testing stack's /api. Closed at session end."""
+    clients: list[ApiClient] = []
+
+    def make(token: str | None = None) -> ApiClient:
+        client = ApiClient(f"{BASE_URL}/api", token=token)
+        clients.append(client)
+        return client
+
+    yield make
+    for client in clients:
+        client.close()
+
+
+@pytest.fixture(scope="session")
+def api(api_client) -> ApiClient:
+    """Anonymous client."""
+    return api_client()
+
+
+@pytest.fixture(scope="session")
+def customer(api_client, tokens) -> ApiClient:
+    return api_client(tokens["customer1"])
+
+
+@pytest.fixture(scope="session")
+def customer2(api_client, tokens) -> ApiClient:
+    return api_client(tokens["customer2"])
+
+
+@pytest.fixture(scope="session")
+def admin(api_client, tokens) -> ApiClient:
+    return api_client(tokens["admin"])

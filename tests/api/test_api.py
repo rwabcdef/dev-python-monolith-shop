@@ -6,82 +6,50 @@ Expected numbers come from db/init/sql/seed.sql: 24 products, 1 inactive
 import uuid
 
 import pytest
-import requests
 
 pytestmark = pytest.mark.api
 
 
-class Api:
-    def __init__(self, base_url: str, token: str | None = None):
-        self.base = f"{base_url}/api"
-        self.headers = {"Authorization": f"Bearer {token}"} if token else {}
-
-    def __getattr__(self, method):  # api.get(...), api.post(...)
-        def call(path, **kwargs):
-            return requests.request(method.upper(), self.base + path, headers=self.headers, timeout=10, **kwargs)
-        return call
-
-
-@pytest.fixture
-def anon(base_url):
-    return Api(base_url)
-
-
-@pytest.fixture
-def customer(base_url, tokens):
-    return Api(base_url, tokens["customer1"])
-
-
-@pytest.fixture
-def customer2(base_url, tokens):
-    return Api(base_url, tokens["customer2"])
-
-
-@pytest.fixture
-def admin(base_url, tokens):
-    return Api(base_url, tokens["admin"])
-
-
 # ---------------------------------------------------------------- public
-def test_health_reports_testing_database(anon):
-    body = anon.get("/health").json()
+def test_health_reports_testing_database(api):
+    body = api.get("/health").json()
     assert body == {"status": "ok", "env": "testing", "database": "shop_test_db"}
 
 
-def test_categories(anon):
-    names = [c["CAT_Name"] for c in anon.get("/categories").json()]
+def test_categories(api):
+    names = [c["CAT_Name"] for c in api.get("/categories").json()]
     assert names == ["Books", "Electronics", "Home", "Sports", "Toys"]
 
 
-def test_product_list_hides_inactive_and_pages(anon):
-    body = anon.get("/products", params={"pageSize": 5, "page": 2}).json()
+def test_product_list_hides_inactive_and_pages(api):
+    body = api.get("/products", params={"pageSize": 5, "page": 2}).json()
     assert body["total"] == 23
     assert body["page"] == 2 and body["pageSize"] == 5 and len(body["items"]) == 5
     assert all(p["PRD_IsActive"] for p in body["items"])
 
 
-def test_product_filter_search_and_sort(anon):
-    books = anon.get("/products", params={"categoryId": 2}).json()
+def test_product_filter_search_and_sort(api):
+    books = api.get("/products", params={"categoryId": 2}).json()
     assert books["total"] == 5
 
-    found = anon.get("/products", params={"search": "keyboard"}).json()
+    found = api.get("/products", params={"search": "keyboard"}).json()
     assert [p["PRD_Sku"] for p in found["items"]] == ["ELE-0003"]
 
-    prices = [p["PRD_Price"] for p in anon.get("/products", params={"sort": "price_asc", "pageSize": 100}).json()["items"]]
+    prices = [p["PRD_Price"] for p in api.get("/products", params={"sort": "price_asc", "pageSize": 100}).json()["items"]]
     assert prices == sorted(prices)
 
 
-def test_inactive_product_only_visible_to_admin(anon, admin):
-    assert anon.get("/products/16").status_code == 404
+def test_inactive_product_only_visible_to_admin(api, admin):
+    assert api.get("/products/16").status_code == 404
     assert admin.get("/products/16").json()["PRD_Sku"] == "HOM-0005"
     assert admin.get("/products", params={"includeInactive": True}).json()["total"] == 24
-    assert anon.get("/products", params={"includeInactive": True}).json()["total"] == 23
+    assert api.get("/products", params={"includeInactive": True}).json()["total"] == 23
 
 
 # ------------------------------------------------------------------ auth
-def test_protected_endpoints_need_a_valid_token(anon, base_url):
-    assert anon.get("/orders").status_code == 401
-    bad = Api(base_url, "not-a-jwt")
+def test_protected_endpoints_need_a_valid_token(api, api_client):
+    assert api.get("/orders").status_code == 401
+    bad = api_client("not-a-jwt")
     assert bad.get("/orders").status_code == 401
 
 
@@ -107,8 +75,8 @@ def test_my_orders_only_contains_mine(customer, customer2):
     assert customer2.get("/orders/3").json()["ORD_Number"] == "ORD-SEED-0003"
 
 
-def test_order_lifecycle_updates_stock(customer, anon):
-    stock_before = anon.get("/products/2").json()["PRD_Stock"]
+def test_order_lifecycle_updates_stock(customer, api):
+    stock_before = api.get("/products/2").json()["PRD_Stock"]
 
     r = customer.post("/orders", json={"items": [{"ORI_PRD_Id": 2, "ORI_Quantity": 3}]})
     assert r.status_code == 201, r.text
@@ -116,14 +84,14 @@ def test_order_lifecycle_updates_stock(customer, anon):
     assert order["ORD_Status"] == "Pending"
     assert order["ORD_Total"] == pytest.approx(3 * 39.50)
     assert order["ORD_ShipAddress"] == "22 Market Road, Leeds, LS1 4AB"
-    assert anon.get("/products/2").json()["PRD_Stock"] == stock_before - 3
+    assert api.get("/products/2").json()["PRD_Stock"] == stock_before - 3
 
     paid = customer.post(f"/orders/{order['ORD_Id']}/pay").json()
     assert paid["ORD_Status"] == "Paid"
 
     cancelled = customer.post(f"/orders/{order['ORD_Id']}/cancel").json()
     assert cancelled["ORD_Status"] == "Cancelled"
-    assert anon.get("/products/2").json()["PRD_Stock"] == stock_before
+    assert api.get("/products/2").json()["PRD_Stock"] == stock_before
 
 
 def test_out_of_stock_and_inactive_are_rejected(customer):
@@ -133,15 +101,15 @@ def test_out_of_stock_and_inactive_are_rejected(customer):
     assert r.status_code == 400 and "not available" in r.json()["detail"]
 
 
-def test_failed_order_takes_no_stock(customer, anon):
+def test_failed_order_takes_no_stock(customer, api):
     """Line 1 is fine, line 2 fails: the whole transaction must roll back."""
-    before = anon.get("/products/1").json()["PRD_Stock"]
+    before = api.get("/products/1").json()["PRD_Stock"]
     r = customer.post("/orders", json={"items": [
         {"ORI_PRD_Id": 1, "ORI_Quantity": 1},
         {"ORI_PRD_Id": 6, "ORI_Quantity": 1},
     ]})
     assert r.status_code == 400
-    assert anon.get("/products/1").json()["PRD_Stock"] == before
+    assert api.get("/products/1").json()["PRD_Stock"] == before
 
 
 def test_order_validation(customer):
@@ -159,7 +127,7 @@ def test_admin_status_transitions(admin):
     assert all(o["ORD_Status"] == "Pending" for o in pending)
 
 
-def test_admin_product_crud(admin, anon):
+def test_admin_product_crud(admin, api):
     sku = f"TST-{uuid.uuid4().hex[:6].upper()}"
     body = {"PRD_CAT_Id": 1, "PRD_Sku": sku, "PRD_Name": "Test Gadget", "PRD_Desc": "from tests",
             "PRD_Price": 9.99, "PRD_Stock": 5, "PRD_ImageUrl": None, "PRD_IsActive": True}
@@ -176,7 +144,7 @@ def test_admin_product_crud(admin, anon):
     assert updated["PRD_Price"] == 12.5
 
     assert admin.delete(f"/products/{prd_id}").status_code == 204
-    assert anon.get(f"/products/{prd_id}").status_code == 404
+    assert api.get(f"/products/{prd_id}").status_code == 404
     # Products that are on orders cannot be deleted.
     assert admin.delete("/products/1").status_code == 400
 
