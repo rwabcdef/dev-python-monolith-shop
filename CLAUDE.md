@@ -49,6 +49,7 @@ python postman/generate_collection.py
 | 27405 | Vite dev server |
 | 27432 | Postgres |
 | 27450 | pgAdmin (browser UI for the DBs; server pre-registered in `pgadmin/servers.json`) |
+| 27480 | Jenkins (native Windows install, optional; see README "CI with Jenkins") |
 
 Don't use well-known ports, or the ones dev-micro-py-3 uses (80, 5050, 15672).
 
@@ -72,6 +73,9 @@ Don't use well-known ports, or the ones dev-micro-py-3 uses (80, 5050, 15672).
 - `keycloak/realm-shop.json`: the realm, the `shop-frontend` client, roles and users.
 - `tests/`: `conftest.py` (DB reset, tokens), `api/test_api.py` and `ui/test_shop_ui.py`.
 - `postman/`: the collection, environments and `generate_collection.py`.
+- `Jenkinsfile` + `ci/ci.ps1`: CI pipeline (unit → API → UI) for a native Windows Jenkins.
+  It runs its own Compose project `shop-ci` on the same ports, so the dev stack must be
+  stopped first. Never point `ci.ps1 -Step down` at the dev project.
 
 ## Rules and invariants
 

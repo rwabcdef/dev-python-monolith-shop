@@ -51,6 +51,7 @@ and the Postman environments.
 | 27405 | Vite dev server (`npm run dev`) |
 | 27432 | Postgres, bound to 127.0.0.1 only |
 | 27450 | pgAdmin, bound to 127.0.0.1 only |
+| 27480 | Jenkins, if installed (see [CI with Jenkins](#ci-with-jenkins)) |
 
 ## Architecture
 
@@ -239,6 +240,56 @@ the auth URL `http://localhost:27402/auth/realms/shop/protocol/openid-connect/au
 token URL `.../token`, and the callback `https://oauth.pstmn.io/v1/callback`.
 
 To regenerate the collection after changing the API, run `python postman/generate_collection.py`.
+
+### CI with Jenkins
+
+The `Jenkinsfile` runs all three suites on a Jenkins installed **natively on Windows**. The
+API and Selenium tests must run on the machine that runs the Docker stack: they use
+`localhost` URLs, and the Keycloak issuer and redirect URIs are fixed to `localhost:27402`
+and `27403`. A Jenkins running inside a container can't reach the stack that way.
+
+| Stage | What it does (`ci/ci.ps1 -Step ...`) |
+|---|---|
+| Unit tests | `unit`: creates `backend/.venv` if needed and runs the backend unit tests |
+| Check ports | `check-ports`: fails if 27402, 27403, 27432 or 27450 is in use (the dev stack is running) |
+| Start stack | `up`: `docker compose up -d --build --wait` as the separate project **`shop-ci`** |
+| API + UI tests | `stack-tests`: runs `pytest api` and `pytest ui`. Both always run |
+| post | publishes JUnit results from `reports/*.xml`. On failure, saves `reports/compose.log`. Always runs `down` (`shop-ci` only) |
+
+`COMPOSE_PROJECT_NAME=shop-ci` gives the CI run its own containers and volumes, so its
+`down -v` never touches the dev stack or `shop_db`. As an extra safeguard, the script refuses
+to run `down` for the dev project name. The CI stack still needs the same ports, so **stop
+the dev stack (`docker compose stop`) before a build**, and start it again afterwards
+(`docker compose start`).
+
+You can run the same steps by hand, without Jenkins:
+
+```powershell
+$env:COMPOSE_PROJECT_NAME = "shop-ci"
+.\ci\ci.ps1 -Step unit; .\ci\ci.ps1 -Step check-ports; .\ci\ci.ps1 -Step up
+.\ci\ci.ps1 -Step stack-tests; .\ci\ci.ps1 -Step down
+```
+
+**One-off Jenkins setup:**
+
+1. Install Java 21 (for example Eclipse Temurin), then the Jenkins LTS Windows installer.
+   - Choose port **27480**.
+   - Run the service **as your own Windows account**, not LocalSystem. It needs Docker
+     Desktop (your account is in `docker-users`), Python on `PATH`, and Google Chrome.
+2. Open http://localhost:27480, unlock it, and install the suggested plugins. These include
+   Pipeline, Git, JUnit and Credentials Binding.
+3. *Manage Jenkins → Credentials*: add a **Secret file** with ID `extra-ca-cert`, holding
+   the TLS-intercepting root certificate (`certs/norton-root.crt`, see `certs/README.md`). A
+   Jenkins checkout doesn't contain `certs/*.crt`, because they're gitignored, and without it
+   the Docker builds fail behind Norton.
+4. *New Item → Pipeline*. Under *Pipeline script from SCM*, choose Git with this repo's
+   GitHub URL, branch `main` and script path `Jenkinsfile`. Add a GitHub token credential if
+   the repo is private. Jenkins builds what has been **pushed**, not your local changes.
+5. Stop the dev stack, then click *Build Now*. The Tests tab shows about 70 tests.
+
+Set the `PYTHON` environment variable on the Jenkins node if `python` on `PATH` isn't the
+interpreter you want. The CI build also re-tags `python-monolith-shop-app:latest`, which
+does no harm: the next `docker compose up --build` on the dev stack rebuilds it.
 
 ## Frontend development
 
