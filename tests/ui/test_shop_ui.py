@@ -67,8 +67,9 @@ def test_home_lists_products(driver):
     # wait for html element, with id result-count to be rendered and for it to contain '23 products'.
     # <p ... data-testid="result-count">23 products</p>
     #
-    #tid("result-count")
+    # tid("result-count")
     # → ("css selector", '[data-testid="result-count"]')
+    #
     # EC.text_to_be_present_in_element(...) returns a predicate
     # (a function that returns True or False (or something truthy or falsy)).
     #
