@@ -25,6 +25,7 @@ The first start takes about a minute while Keycloak imports the realm.
 | http://localhost:27402/api/docs | Swagger UI (`/api/redoc` and `/api/openapi.json` also work) |
 | http://localhost:27402/auth/admin | Keycloak admin console (master realm, `admin` / `admin`) |
 | `localhost:27432` | Postgres (`shop` / `shop`), with databases `shop_db`, `shop_test_db` and `keycloak_db` |
+| http://localhost:27450 | pgAdmin (no login). The server "Shop Postgres" is pre-registered; its password is `shop` |
 
 ### Users in the `shop` realm
 
@@ -49,6 +50,7 @@ and the Postman environments.
 | 27403 | nginx serving the testing site |
 | 27405 | Vite dev server (`npm run dev`) |
 | 27432 | Postgres, bound to 127.0.0.1 only |
+| 27450 | pgAdmin, bound to 127.0.0.1 only |
 
 ## Architecture
 

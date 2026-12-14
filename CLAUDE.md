@@ -48,6 +48,7 @@ python postman/generate_collection.py
 | 27403 | nginx serving the testing site (`app-test` → `shop_test_db`) |
 | 27405 | Vite dev server |
 | 27432 | Postgres |
+| 27450 | pgAdmin (browser UI for the DBs; server pre-registered in `pgadmin/servers.json`) |
 
 Don't use well-known ports, or the ones dev-micro-py-3 uses (80, 5050, 15672).
 

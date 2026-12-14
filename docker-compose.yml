@@ -5,6 +5,7 @@
 #   http://localhost:27402/api/docs   Swagger UI
 #   http://localhost:27402/auth/admin Keycloak admin console (admin / admin)
 #   localhost:27432               Postgres (shop / shop)
+#   http://localhost:27450        pgAdmin (no login; DB password: shop)
 #
 # Ports avoid the well-known ones and those used by dev-micro-py-3
 # (80, 5050, 15672).  Change them in .env (see .env.example).
@@ -93,6 +94,27 @@ services:
       timeout: 5s
       retries: 30
 
+  # ---------------------------------------------------------------- pgadmin
+  # Browser UI for the shop databases.  Desktop mode: no pgAdmin login.
+  # The server is pre-registered from pgadmin/servers.json; enter the DB
+  # password (shop) on first connect and tick "Save password".
+  pgadmin:
+    image: dpage/pgadmin4:9
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "127.0.0.1:${SHOP_PGADMIN_PORT:-27450}:80"
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
   # --------------------------------------------------------------- keycloak
   keycloak:
     image: quay.io/keycloak/keycloak:26.4
@@ -127,3 +149,4 @@ services:
 
 volumes:
   db-data:
+  pgadmin-data:
