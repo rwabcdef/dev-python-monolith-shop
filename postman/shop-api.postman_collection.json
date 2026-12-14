@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Python Monolith Shop API",
-    "description": "REST API of the Python Monolith Shop.\n\nPick the **Shop - operational** (port 27402) or **Shop - test** (port 27403) environment. Every request sends `Authorization: Bearer {{access_token}}`; the collection pre-request script fetches/refreshes that token from Keycloak for `{{username}}`/`{{password}}`. Run *Auth > Get token - admin* or *- customer1* to switch user.\n\nField names match the database columns (PRD_Id, PRD_Name, ...).",
+    "description": "REST API of the Python Monolith Shop.\n\nPick the **Shop - operational** (port 27402) or **Shop - test** (port 27403) environment. Every request sends `Authorization: Bearer {{access_token}}`; the collection pre-request script fetches/refreshes that token from Keycloak for `{{username}}`/`{{password}}`. Run *Auth > Get token - admin* or *- customer1* to switch user.\n\nField names are the backend model names (Id, Name, CategoryId, ...), not the database columns.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -320,7 +320,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"CAT_Name\": \"Garden {{$randomInt}}\",\n  \"CAT_Desc\": \"Plants and tools\"\n}",
+              "raw": "{\n  \"Name\": \"Garden {{$randomInt}}\",\n  \"Description\": \"Plants and tools\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -335,7 +335,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 201', () => pm.response.to.have.status(201));",
-                  "pm.environment.set('categoryId', pm.response.json().CAT_Id);"
+                  "pm.environment.set('categoryId', pm.response.json().Id);"
                 ]
               }
             }
@@ -364,7 +364,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"CAT_Name\": \"Garden & Outdoor {{$randomInt}}\",\n  \"CAT_Desc\": \"Updated from Postman\"\n}",
+              "raw": "{\n  \"Name\": \"Garden & Outdoor {{$randomInt}}\",\n  \"Description\": \"Updated from Postman\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -530,7 +530,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"PRD_CAT_Id\": 1,\n  \"PRD_Sku\": \"PM-{{$randomInt}}\",\n  \"PRD_Name\": \"Postman Gadget\",\n  \"PRD_Desc\": \"Created from Postman\",\n  \"PRD_Price\": 19.99,\n  \"PRD_Stock\": 10,\n  \"PRD_ImageUrl\": \"https://picsum.photos/seed/postman/400/300\",\n  \"PRD_IsActive\": true\n}",
+              "raw": "{\n  \"CategoryId\": 1,\n  \"Sku\": \"PM-{{$randomInt}}\",\n  \"Name\": \"Postman Gadget\",\n  \"Description\": \"Created from Postman\",\n  \"Price\": 19.99,\n  \"Stock\": 10,\n  \"ImageUrl\": \"https://picsum.photos/seed/postman/400/300\",\n  \"IsActive\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -545,7 +545,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 201', () => pm.response.to.have.status(201));",
-                  "pm.environment.set('productId', pm.response.json().PRD_Id);"
+                  "pm.environment.set('productId', pm.response.json().Id);"
                 ]
               }
             }
@@ -574,7 +574,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"PRD_CAT_Id\": 1,\n  \"PRD_Sku\": \"PM-UPD-{{$randomInt}}\",\n  \"PRD_Name\": \"Postman Gadget\",\n  \"PRD_Desc\": \"Created from Postman\",\n  \"PRD_Price\": 24.99,\n  \"PRD_Stock\": 10,\n  \"PRD_ImageUrl\": \"https://picsum.photos/seed/postman/400/300\",\n  \"PRD_IsActive\": true\n}",
+              "raw": "{\n  \"CategoryId\": 1,\n  \"Sku\": \"PM-UPD-{{$randomInt}}\",\n  \"Name\": \"Postman Gadget\",\n  \"Description\": \"Created from Postman\",\n  \"Price\": 24.99,\n  \"Stock\": 10,\n  \"ImageUrl\": \"https://picsum.photos/seed/postman/400/300\",\n  \"IsActive\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -678,7 +678,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"CUS_FirstName\": \"Chris\",\n  \"CUS_LastName\": \"Customer\",\n  \"CUS_Phone\": \"+44 7700 900002\",\n  \"CUS_Address\": \"22 Market Road, Leeds, LS1 4AB\"\n}",
+              "raw": "{\n  \"FirstName\": \"Chris\",\n  \"LastName\": \"Customer\",\n  \"Phone\": \"+44 7700 900002\",\n  \"Address\": \"22 Market Road, Leeds, LS1 4AB\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -838,10 +838,10 @@
                 "orders"
               ]
             },
-            "description": "ORD_ShipAddress null = use the customer's saved address.",
+            "description": "ShipAddress null = use the customer's saved address.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"items\": [\n    {\n      \"ORI_PRD_Id\": 2,\n      \"ORI_Quantity\": 1\n    },\n    {\n      \"ORI_PRD_Id\": 13,\n      \"ORI_Quantity\": 2\n    }\n  ],\n  \"ORD_ShipAddress\": null\n}",
+              "raw": "{\n  \"items\": [\n    {\n      \"ProductId\": 2,\n      \"Quantity\": 1\n    },\n    {\n      \"ProductId\": 13,\n      \"Quantity\": 2\n    }\n  ],\n  \"ShipAddress\": null\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -856,7 +856,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('status 201', () => pm.response.to.have.status(201));",
-                  "pm.environment.set('orderId', pm.response.json().ORD_Id);"
+                  "pm.environment.set('orderId', pm.response.json().Id);"
                 ]
               }
             }
@@ -1013,7 +1013,7 @@
             "description": "Pending->Paid|Cancelled, Paid->Shipped|Cancelled, Shipped->Delivered",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"ORD_Status\": \"Shipped\"\n}",
+              "raw": "{\n  \"Status\": \"Shipped\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

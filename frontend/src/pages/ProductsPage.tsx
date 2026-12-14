@@ -57,9 +57,9 @@ export default function ProductsPage() {
               <ListItemText primary="All products" />
             </ListItemButton>
             {categories.data?.map((c) => (
-              <ListItemButton key={c.CAT_Id} selected={categoryId === c.CAT_Id}
-                onClick={() => update({ category: c.CAT_Id })} data-testid={`category-${c.CAT_Id}`}>
-                <ListItemText primary={c.CAT_Name} secondary={c.CAT_Desc} />
+              <ListItemButton key={c.Id} selected={categoryId === c.Id}
+                onClick={() => update({ category: c.Id })} data-testid={`category-${c.Id}`}>
+                <ListItemText primary={c.Name} secondary={c.Description} />
               </ListItemButton>
             ))}
           </List>
@@ -101,7 +101,7 @@ export default function ProductsPage() {
             </Typography>
             <Grid container spacing={2}>
               {products.data?.items.map((p) => (
-                <Grid key={p.PRD_Id} size={{ xs: 12, sm: 6, lg: 4 }}>
+                <Grid key={p.Id} size={{ xs: 12, sm: 6, lg: 4 }}>
                   <ProductCard product={p} />
                 </Grid>
               ))}
@@ -122,25 +122,25 @@ export default function ProductsPage() {
 function ProductCard({ product }: { product: Product }) {
   const cart = useCart();
   const notify = useNotify();
-  const outOfStock = product.PRD_Stock <= 0;
+  const outOfStock = product.Stock <= 0;
 
   return (
     <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }} data-testid="product-card">
-      <CardActionArea component={RouterLink} to={`/products/${product.PRD_Id}`} sx={{ flexGrow: 1 }}>
-        <CardMedia component="img" height="160" image={product.PRD_ImageUrl ?? undefined} alt={product.PRD_Name} />
+      <CardActionArea component={RouterLink} to={`/products/${product.Id}`} sx={{ flexGrow: 1 }}>
+        <CardMedia component="img" height="160" image={product.ImageUrl ?? undefined} alt={product.Name} />
         <CardContent>
-          <Typography variant="subtitle1" sx={{ fontWeight: "bold" }} data-testid="product-name">{product.PRD_Name}</Typography>
-          <Typography variant="body2" color="text.secondary" noWrap>{product.PRD_Desc}</Typography>
+          <Typography variant="subtitle1" sx={{ fontWeight: "bold" }} data-testid="product-name">{product.Name}</Typography>
+          <Typography variant="body2" color="text.secondary" noWrap>{product.Description}</Typography>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1 }}>
-            <Typography variant="h6" color="primary" data-testid="product-price">{money(product.PRD_Price)}</Typography>
-            <Chip size="small" label={product.CAT_Name} />
+            <Typography variant="h6" color="primary" data-testid="product-price">{money(product.Price)}</Typography>
+            <Chip size="small" label={product.CategoryName} />
           </Box>
         </CardContent>
       </CardActionArea>
       <CardActions>
         <Button
           fullWidth variant="contained" startIcon={<AddShoppingCartIcon />} disabled={outOfStock}
-          onClick={() => { cart.add(product); notify(`${product.PRD_Name} added to cart`, 'success'); }}
+          onClick={() => { cart.add(product); notify(`${product.Name} added to cart`, 'success'); }}
           data-testid="add-to-cart"
         >
           {outOfStock ? 'Out of stock' : 'Add to cart'}

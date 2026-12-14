@@ -43,13 +43,13 @@ def client():
     app.dependency_overrides = {}
 
 
-def test_products_are_public_and_use_db_field_names(client):
+def test_products_are_public_and_use_model_field_names(client):
     r = client.get("/api/products")
     assert r.status_code == 200
     body = r.json()
     assert body["total"] == 1
-    assert body["items"][0]["PRD_Name"] == "Novel"
-    assert body["items"][0]["PRD_Price"] == 12.99  # a JSON number, not a string
+    assert body["items"][0]["Name"] == "Novel"
+    assert body["items"][0]["Price"] == 12.99  # a JSON number, not a string
 
 
 def test_orders_require_a_token(client):
@@ -58,18 +58,18 @@ def test_orders_require_a_token(client):
 
 def test_admin_endpoints_require_admin_role(client):
     client.login(CUSTOMER)
-    assert client.post("/api/categories", json={"CAT_Name": "Toys"}).status_code == 403
+    assert client.post("/api/categories", json={"Name": "Toys"}).status_code == 403
     client.login(ADMIN)
-    assert client.post("/api/categories", json={"CAT_Name": "Toys"}).status_code == 201
+    assert client.post("/api/categories", json={"Name": "Toys"}).status_code == 201
 
 
 def test_place_order_and_business_errors(client):
     client.login(CUSTOMER)
-    r = client.post("/api/orders", json={"items": [{"ORI_PRD_Id": 1, "ORI_Quantity": 2}]})
+    r = client.post("/api/orders", json={"items": [{"ProductId": 1, "Quantity": 2}]})
     assert r.status_code == 201, r.text
-    assert r.json()["ORD_Total"] == 25.98
+    assert r.json()["Total"] == 25.98
 
-    r = client.post("/api/orders", json={"items": [{"ORI_PRD_Id": 1, "ORI_Quantity": 5}]})
+    r = client.post("/api/orders", json={"items": [{"ProductId": 1, "Quantity": 5}]})
     assert r.status_code == 400 and "Not enough stock" in r.json()["detail"]
 
     assert client.get("/api/orders/999").status_code == 404

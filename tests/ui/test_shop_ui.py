@@ -24,6 +24,14 @@ def driver():
     if os.getenv("SHOP_UI_HEADLESS", "1") != "0":
         options.add_argument("--headless=new")
     options.add_argument("--window-size=1400,1000")
+    # Chrome's "password found in a data breach" popup swallows real clicks
+    # after logging in with the dev passwords, so switch password checks off.
+    options.add_experimental_option("prefs", {
+        "credentials_enable_service": False,
+        "profile.password_manager_enabled": False,
+        "profile.password_manager_leak_detection": False,
+    })
+    options.add_argument("--disable-features=PasswordLeakDetection")
     drv = webdriver.Chrome(options=options)
     yield drv
     drv.quit()

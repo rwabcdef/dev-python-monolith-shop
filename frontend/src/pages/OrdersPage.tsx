@@ -28,12 +28,12 @@ export default function OrdersPage() {
             </TableHead>
             <TableBody>
               {data?.map((o) => (
-                <TableRow key={o.ORD_Id} hover sx={{ cursor: 'pointer' }}
-                  onClick={() => navigate(`/orders/${o.ORD_Id}`)} data-testid="order-row">
-                  <TableCell>{o.ORD_Number}</TableCell>
-                  <TableCell>{dateTime(o.ORD_CreatedAt)}</TableCell>
-                  <TableCell><StatusChip status={o.ORD_Status} /></TableCell>
-                  <TableCell align="right">{money(o.ORD_Total)}</TableCell>
+                <TableRow key={o.Id} hover sx={{ cursor: 'pointer' }}
+                  onClick={() => navigate(`/orders/${o.Id}`)} data-testid="order-row">
+                  <TableCell>{o.Number}</TableCell>
+                  <TableCell>{dateTime(o.CreatedAt)}</TableCell>
+                  <TableCell><StatusChip status={o.Status} /></TableCell>
+                  <TableCell align="right">{money(o.Total)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

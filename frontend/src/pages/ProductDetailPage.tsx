@@ -24,30 +24,30 @@ export default function ProductDetailPage() {
       <Paper sx={{ p: 3 }}>
         <Grid container spacing={4}>
           <Grid size={{ xs: 12, md: 6 }}>
-            <Box component="img" src={product.PRD_ImageUrl ?? undefined} alt={product.PRD_Name}
+            <Box component="img" src={product.ImageUrl ?? undefined} alt={product.Name}
               sx={{ width: '100%', borderRadius: 1 }} />
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>
             <Stack spacing={2}>
-              <Chip label={product.CAT_Name} sx={{ alignSelf: 'flex-start' }} />
-              <Typography variant="h4" component="h1" data-testid="product-title">{product.PRD_Name}</Typography>
-              <Typography variant="body2" color="text.secondary">SKU: {product.PRD_Sku}</Typography>
-              <Typography variant="h5" color="primary">{money(product.PRD_Price)}</Typography>
+              <Chip label={product.CategoryName} sx={{ alignSelf: 'flex-start' }} />
+              <Typography variant="h4" component="h1" data-testid="product-title">{product.Name}</Typography>
+              <Typography variant="body2" color="text.secondary">SKU: {product.Sku}</Typography>
+              <Typography variant="h5" color="primary">{money(product.Price)}</Typography>
               <Divider />
-              <Typography>{product.PRD_Desc}</Typography>
-              <Typography color={product.PRD_Stock > 0 ? 'success.main' : 'error'} data-testid="product-stock">
-                {product.PRD_Stock > 0 ? `${product.PRD_Stock} in stock` : 'Out of stock'}
+              <Typography>{product.Description}</Typography>
+              <Typography color={product.Stock > 0 ? 'success.main' : 'error'} data-testid="product-stock">
+                {product.Stock > 0 ? `${product.Stock} in stock` : 'Out of stock'}
               </Typography>
               <Stack direction="row" spacing={2}>
                 <TextField
                   type="number" label="Quantity" size="small" sx={{ width: 110 }} value={qty}
-                  onChange={(e) => setQty(Math.max(1, Math.min(product.PRD_Stock, Number(e.target.value))))}
-                  slotProps={{ htmlInput: { min: 1, max: product.PRD_Stock, 'data-testid': 'detail-qty' } }}
+                  onChange={(e) => setQty(Math.max(1, Math.min(product.Stock, Number(e.target.value))))}
+                  slotProps={{ htmlInput: { min: 1, max: product.Stock, 'data-testid': 'detail-qty' } }}
                 />
                 <Button
                   variant="contained" size="large" startIcon={<AddShoppingCartIcon />}
-                  disabled={product.PRD_Stock <= 0}
-                  onClick={() => { cart.add(product, qty); notify(`${qty} x ${product.PRD_Name} added to cart`, 'success'); }}
+                  disabled={product.Stock <= 0}
+                  onClick={() => { cart.add(product, qty); notify(`${qty} x ${product.Name} added to cart`, 'success'); }}
                   data-testid="detail-add-to-cart"
                 >
                   Add to cart

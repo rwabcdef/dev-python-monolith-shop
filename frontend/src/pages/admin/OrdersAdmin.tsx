@@ -24,8 +24,8 @@ export default function OrdersAdmin() {
 
   const change = async (o: Order, status: OrderStatus) => {
     try {
-      await api.setOrderStatus(o.ORD_Id, status);
-      notify(`${o.ORD_Number} is now ${status}`, 'success');
+      await api.setOrderStatus(o.Id, status);
+      notify(`${o.Number} is now ${status}`, 'success');
       reload();
     } catch (e) {
       notify((e as Error).message, 'error');
@@ -57,17 +57,17 @@ export default function OrdersAdmin() {
             </TableHead>
             <TableBody>
               {data?.map((o) => (
-                <TableRow key={o.ORD_Id} hover>
-                  <TableCell>{o.ORD_Number}</TableCell>
-                  <TableCell>{o.CUS_Email}</TableCell>
-                  <TableCell>{dateTime(o.ORD_CreatedAt)}</TableCell>
-                  <TableCell align="right">{money(o.ORD_Total)}</TableCell>
-                  <TableCell><StatusChip status={o.ORD_Status} /></TableCell>
+                <TableRow key={o.Id} hover>
+                  <TableCell>{o.Number}</TableCell>
+                  <TableCell>{o.CustomerEmail}</TableCell>
+                  <TableCell>{dateTime(o.CreatedAt)}</TableCell>
+                  <TableCell align="right">{money(o.Total)}</TableCell>
+                  <TableCell><StatusChip status={o.Status} /></TableCell>
                   <TableCell>
-                    {NEXT[o.ORD_Status].length > 0 && (
+                    {NEXT[o.Status].length > 0 && (
                       <Select size="small" value="" displayEmpty onChange={(e) => change(o, e.target.value as OrderStatus)}>
                         <MenuItem value="" disabled>Choose...</MenuItem>
-                        {NEXT[o.ORD_Status].map((s) => <MenuItem key={s} value={s}>{s}</MenuItem>)}
+                        {NEXT[o.Status].map((s) => <MenuItem key={s} value={s}>{s}</MenuItem>)}
                       </Select>
                     )}
                   </TableCell>

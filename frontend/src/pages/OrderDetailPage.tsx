@@ -44,12 +44,12 @@ export default function OrderDetailPage() {
               </TableHead>
               <TableBody>
                 {order.items.map((i) => (
-                  <TableRow key={i.ORI_Id} data-testid="order-item-row">
-                    <TableCell>{i.PRD_Sku}</TableCell>
-                    <TableCell>{i.PRD_Name}</TableCell>
-                    <TableCell align="right">{money(i.ORI_UnitPrice)}</TableCell>
-                    <TableCell align="right">{i.ORI_Quantity}</TableCell>
-                    <TableCell align="right">{money(i.ORI_LineTotal)}</TableCell>
+                  <TableRow key={i.Id} data-testid="order-item-row">
+                    <TableCell>{i.ProductSku}</TableCell>
+                    <TableCell>{i.ProductName}</TableCell>
+                    <TableCell align="right">{money(i.UnitPrice)}</TableCell>
+                    <TableCell align="right">{i.Quantity}</TableCell>
+                    <TableCell align="right">{money(i.LineTotal)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -60,18 +60,18 @@ export default function OrderDetailPage() {
           <Card>
             <CardContent>
               <Stack spacing={1.5}>
-                <Typography variant="h6" data-testid="order-number">{order.ORD_Number}</Typography>
-                <StatusChip status={order.ORD_Status} />
-                <Typography variant="body2" color="text.secondary">{dateTime(order.ORD_CreatedAt)}</Typography>
-                <Typography variant="body2">Ship to: {order.ORD_ShipAddress}</Typography>
-                <Typography variant="h5" data-testid="order-total">{money(order.ORD_Total)}</Typography>
-                {order.ORD_Status === 'Pending' && (
+                <Typography variant="h6" data-testid="order-number">{order.Number}</Typography>
+                <StatusChip status={order.Status} />
+                <Typography variant="body2" color="text.secondary">{dateTime(order.CreatedAt)}</Typography>
+                <Typography variant="body2">Ship to: {order.ShipAddress}</Typography>
+                <Typography variant="h5" data-testid="order-total">{money(order.Total)}</Typography>
+                {order.Status === 'Pending' && (
                   <Button variant="contained" onClick={() => act(api.payOrder, 'Payment received')}
                     data-testid="pay-order">
                     Pay now (simulated)
                   </Button>
                 )}
-                {(order.ORD_Status === 'Pending' || order.ORD_Status === 'Paid') && (
+                {(order.Status === 'Pending' || order.Status === 'Paid') && (
                   <Button color="error" variant="outlined" onClick={() => act(api.cancelOrder, 'Order cancelled')}
                     data-testid="cancel-order">
                     Cancel order

@@ -1,4 +1,5 @@
 from app.data.db import Db
+from app.data.mappers import CategoryMapper
 from app.models import Category, CategoryIn
 
 _COLUMNS = '"CAT_Id", "CAT_Name", "CAT_Desc", "CAT_CreatedAt"'
@@ -10,42 +11,40 @@ class CategoryRepository:
 
     def list_all(self) -> list[Category]:
         return self.db.query(
-            Category, f'SELECT {_COLUMNS} FROM "Category" ORDER BY "CAT_Name"'
+            CategoryMapper.from_row, f'SELECT {_COLUMNS} FROM "Category" ORDER BY "CAT_Name"'
         )
 
     def get(self, cat_id: int) -> Category | None:
         return self.db.query_one(
-            Category,
+            CategoryMapper.from_row,
             f'SELECT {_COLUMNS} FROM "Category" WHERE "CAT_Id" = :cat_id',
             cat_id=cat_id,
         )
 
     def get_by_name(self, name: str) -> Category | None:
         return self.db.query_one(
-            Category,
+            CategoryMapper.from_row,
             f'SELECT {_COLUMNS} FROM "Category" WHERE lower("CAT_Name") = lower(:name)',
             name=name,
         )
 
     def create(self, data: CategoryIn) -> Category:
         return self.db.query_one(
-            Category,
+            CategoryMapper.from_row,
             f"""INSERT INTO "Category" ("CAT_Name", "CAT_Desc")
-                VALUES (:name, :desc)
+                VALUES (:CAT_Name, :CAT_Desc)
                 RETURNING {_COLUMNS}""",
-            name=data.CAT_Name,
-            desc=data.CAT_Desc,
+            **CategoryMapper.to_params(data),
         )
 
     def update(self, cat_id: int, data: CategoryIn) -> Category | None:
         return self.db.query_one(
-            Category,
-            f"""UPDATE "Category" SET "CAT_Name" = :name, "CAT_Desc" = :desc
+            CategoryMapper.from_row,
+            f"""UPDATE "Category" SET "CAT_Name" = :CAT_Name, "CAT_Desc" = :CAT_Desc
                 WHERE "CAT_Id" = :cat_id
                 RETURNING {_COLUMNS}""",
             cat_id=cat_id,
-            name=data.CAT_Name,
-            desc=data.CAT_Desc,
+            **CategoryMapper.to_params(data),
         )
 
     def delete(self, cat_id: int) -> bool:

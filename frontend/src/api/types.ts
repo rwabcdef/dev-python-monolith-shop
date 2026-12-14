@@ -1,4 +1,5 @@
-// Field names match the database columns and the API JSON exactly.
+// Field names match the API JSON, which uses the backend's model names
+// (backend/app/models.py), not the database column names.
 
 export interface PagedResult<T> {
   items: T[];
@@ -8,69 +9,69 @@ export interface PagedResult<T> {
 }
 
 export interface Category {
-  CAT_Id: number;
-  CAT_Name: string;
-  CAT_Desc: string | null;
-  CAT_CreatedAt?: string;
+  Id: number;
+  Name: string;
+  Description: string | null;
+  CreatedAt?: string;
 }
-export type CategoryIn = Pick<Category, 'CAT_Name' | 'CAT_Desc'>;
+export type CategoryIn = Pick<Category, 'Name' | 'Description'>;
 
 export interface Product {
-  PRD_Id: number;
-  PRD_CAT_Id: number;
-  PRD_Sku: string;
-  PRD_Name: string;
-  PRD_Desc: string | null;
-  PRD_Price: number;
-  PRD_Stock: number;
-  PRD_ImageUrl: string | null;
-  PRD_IsActive: boolean;
-  PRD_CreatedAt?: string;
-  PRD_UpdatedAt?: string;
-  CAT_Name?: string | null;
+  Id: number;
+  CategoryId: number;
+  Sku: string;
+  Name: string;
+  Description: string | null;
+  Price: number;
+  Stock: number;
+  ImageUrl: string | null;
+  IsActive: boolean;
+  CreatedAt?: string;
+  UpdatedAt?: string;
+  CategoryName?: string | null;
 }
-export type ProductIn = Omit<Product, 'PRD_Id' | 'PRD_CreatedAt' | 'PRD_UpdatedAt' | 'CAT_Name'>;
+export type ProductIn = Omit<Product, 'Id' | 'CreatedAt' | 'UpdatedAt' | 'CategoryName'>;
 export type ProductSort = 'name' | 'price_asc' | 'price_desc' | 'newest';
 
 export interface Customer {
-  CUS_Id: number;
-  CUS_KeycloakId: string | null;
-  CUS_Email: string;
-  CUS_FirstName: string;
-  CUS_LastName: string;
-  CUS_Phone: string | null;
-  CUS_Address: string | null;
-  CUS_CreatedAt?: string;
+  Id: number;
+  KeycloakId: string | null;
+  Email: string;
+  FirstName: string;
+  LastName: string;
+  Phone: string | null;
+  Address: string | null;
+  CreatedAt?: string;
 }
-export type CustomerUpdate = Pick<Customer, 'CUS_FirstName' | 'CUS_LastName' | 'CUS_Phone' | 'CUS_Address'>;
+export type CustomerUpdate = Pick<Customer, 'FirstName' | 'LastName' | 'Phone' | 'Address'>;
 
 export const ORDER_STATUSES = ['Pending', 'Paid', 'Shipped', 'Delivered', 'Cancelled'] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 export interface OrderItem {
-  ORI_Id: number;
-  ORI_ORD_Id: number;
-  ORI_PRD_Id: number;
-  ORI_Quantity: number;
-  ORI_UnitPrice: number;
-  ORI_LineTotal: number;
-  PRD_Name: string | null;
-  PRD_Sku: string | null;
+  Id: number;
+  OrderId: number;
+  ProductId: number;
+  Quantity: number;
+  UnitPrice: number;
+  LineTotal: number;
+  ProductName: string | null;
+  ProductSku: string | null;
 }
 
 export interface Order {
-  ORD_Id: number;
-  ORD_CUS_Id: number;
-  ORD_Number: string;
-  ORD_Status: OrderStatus;
-  ORD_Total: number;
-  ORD_ShipAddress: string;
-  ORD_CreatedAt: string;
-  CUS_Email: string | null;
+  Id: number;
+  CustomerId: number;
+  Number: string;
+  Status: OrderStatus;
+  Total: number;
+  ShipAddress: string;
+  CreatedAt: string;
+  CustomerEmail: string | null;
   items: OrderItem[];
 }
 
 export interface OrderCreate {
-  items: { ORI_PRD_Id: number; ORI_Quantity: number }[];
-  ORD_ShipAddress?: string | null;
+  items: { ProductId: number; Quantity: number }[];
+  ShipAddress?: string | null;
 }

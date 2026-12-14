@@ -19,7 +19,7 @@ def catalog():
 
 
 def product_in(**overrides):
-    data = dict(PRD_CAT_Id=1, PRD_Sku="NEW-1", PRD_Name="New", PRD_Price=Decimal("3.00"), PRD_Stock=1)
+    data = dict(CategoryId=1, Sku="NEW-1", Name="New", Price=Decimal("3.00"), Stock=1)
     data.update(overrides)
     return ProductIn(**data)
 
@@ -31,7 +31,7 @@ def test_search_pages_and_hides_inactive(catalog):
     products.add("Hidden", 1, 1, active=False)
 
     page = svc.search(page=2, page_size=2)
-    assert page.total == 5 and [p.PRD_Name for p in page.items] == ["Item 2", "Item 3"]
+    assert page.total == 5 and [p.Name for p in page.items] == ["Item 2", "Item 3"]
     assert svc.search(include_inactive=True).total == 6
 
 
@@ -44,39 +44,39 @@ def test_inactive_product_is_hidden_from_customers(catalog):
     svc, _, products = catalog
     hidden = products.add("Hidden", 1, 1, active=False)
     with pytest.raises(NotFoundError):
-        svc.get(hidden.PRD_Id)
-    assert svc.get(hidden.PRD_Id, include_inactive=True).PRD_Name == "Hidden"
+        svc.get(hidden.Id)
+    assert svc.get(hidden.Id, include_inactive=True).Name == "Hidden"
 
 
 def test_create_product_checks_category_and_sku(catalog):
     svc, _, products = catalog
     products.add("Existing", 1, 1, sku="DUP-1")
     with pytest.raises(BusinessRuleError, match="Category 99"):
-        svc.create(product_in(PRD_CAT_Id=99))
+        svc.create(product_in(CategoryId=99))
     with pytest.raises(ConflictError, match="SKU"):
-        svc.create(product_in(PRD_Sku="dup-1"))
-    assert svc.create(product_in()).PRD_Sku == "NEW-1"
+        svc.create(product_in(Sku="dup-1"))
+    assert svc.create(product_in()).Sku == "NEW-1"
 
 
 def test_ordered_product_cannot_be_deleted(catalog):
     svc, _, products = catalog
     p = products.add("Sold", 1, 1)
-    products.ordered.add(p.PRD_Id)
-    with pytest.raises(BusinessRuleError, match="PRD_IsActive"):
-        svc.delete(p.PRD_Id)
+    products.ordered.add(p.Id)
+    with pytest.raises(BusinessRuleError, match="IsActive"):
+        svc.delete(p.Id)
 
 
 def test_category_rules(catalog):
     _, cats, products = catalog
     with pytest.raises(ConflictError):
-        cats.create(CategoryIn(CAT_Name="books"))
+        cats.create(CategoryIn(Name="books"))
     products.add("A book", 1, 1, cat_id=1)
     with pytest.raises(BusinessRuleError, match="still has products"):
         cats.delete(1)
-    toys = cats.create(CategoryIn(CAT_Name="Toys"))
-    cats.delete(toys.CAT_Id)
+    toys = cats.create(CategoryIn(Name="Toys"))
+    cats.delete(toys.Id)
     with pytest.raises(NotFoundError):
-        cats.get(toys.CAT_Id)
+        cats.get(toys.Id)
 
 
 def test_customer_is_linked_by_email_then_by_keycloak_id():
@@ -86,8 +86,8 @@ def test_customer_is_linked_by_email_then_by_keycloak_id():
     user = CurrentUser(sub="kc-1", username="chris", email="Chris@Shop.local")
 
     linked = svc.get_or_create_for_user(user)
-    assert linked.CUS_Id == seeded.CUS_Id and linked.CUS_KeycloakId == "kc-1"
-    assert svc.get_or_create_for_user(user).CUS_Id == seeded.CUS_Id
+    assert linked.Id == seeded.Id and linked.KeycloakId == "kc-1"
+    assert svc.get_or_create_for_user(user).Id == seeded.Id
 
     other = CurrentUser(sub="kc-2", username="imposter", email="chris@shop.local")
     with pytest.raises(ConflictError):
@@ -98,4 +98,4 @@ def test_unknown_user_becomes_new_customer():
     svc = CustomerService(FakeCustomerRepository())
     user = CurrentUser(sub="kc-9", username="zed", email="zed@x.com", first_name="Zed")
     c = svc.get_or_create_for_user(user)
-    assert (c.CUS_Email, c.CUS_FirstName, c.CUS_KeycloakId) == ("zed@x.com", "Zed", "kc-9")
+    assert (c.Email, c.FirstName, c.KeycloakId) == ("zed@x.com", "Zed", "kc-9")

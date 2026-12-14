@@ -32,9 +32,9 @@ class CustomerService:
 
         customer = self.customers.get_by_email(user.email)
         if customer is not None:
-            if customer.CUS_KeycloakId and customer.CUS_KeycloakId != user.sub:
+            if customer.KeycloakId and customer.KeycloakId != user.sub:
                 raise ConflictError("E-mail is already linked to a different account")
-            return self.customers.link_keycloak_id(customer.CUS_Id, user.sub)
+            return self.customers.link_keycloak_id(customer.Id, user.sub)
 
         return self.customers.create(
             email=user.email,
@@ -45,4 +45,4 @@ class CustomerService:
 
     def update_for_user(self, user: CurrentUser, data: CustomerUpdate) -> Customer:
         customer = self.get_or_create_for_user(user)
-        return self.customers.update(customer.CUS_Id, data)
+        return self.customers.update(customer.Id, data)

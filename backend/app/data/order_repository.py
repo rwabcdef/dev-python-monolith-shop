@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from app.data.db import Db
+from app.data.mappers import OrderItemMapper, OrderMapper
 from app.models import Order, OrderItem, OrderStatus
 
 _SELECT_ORDER = """
@@ -24,7 +25,7 @@ class OrderRepository:
 
     def list_for_customer(self, cus_id: int) -> list[Order]:
         return self.db.query(
-            Order,
+            OrderMapper.from_row,
             f'{_SELECT_ORDER} WHERE o."ORD_CUS_Id" = :cus_id ORDER BY o."ORD_CreatedAt" DESC',
             cus_id=cus_id,
         )
@@ -32,20 +33,20 @@ class OrderRepository:
     def list_all(self, status: OrderStatus | None = None) -> list[Order]:
         if status:
             return self.db.query(
-                Order,
+                OrderMapper.from_row,
                 f'{_SELECT_ORDER} WHERE o."ORD_Status" = :status ORDER BY o."ORD_CreatedAt" DESC',
                 status=status,
             )
-        return self.db.query(Order, f'{_SELECT_ORDER} ORDER BY o."ORD_CreatedAt" DESC')
+        return self.db.query(OrderMapper.from_row, f'{_SELECT_ORDER} ORDER BY o."ORD_CreatedAt" DESC')
 
     def get(self, ord_id: int) -> Order | None:
         return self.db.query_one(
-            Order, f'{_SELECT_ORDER} WHERE o."ORD_Id" = :ord_id', ord_id=ord_id
+            OrderMapper.from_row, f'{_SELECT_ORDER} WHERE o."ORD_Id" = :ord_id', ord_id=ord_id
         )
 
     def get_items(self, ord_id: int) -> list[OrderItem]:
         return self.db.query(
-            OrderItem,
+            OrderItemMapper.from_row,
             f'{_SELECT_ITEM} WHERE i."ORI_ORD_Id" = :ord_id ORDER BY i."ORI_Id"',
             ord_id=ord_id,
         )

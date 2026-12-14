@@ -1,22 +1,25 @@
 """Dapper-style data access on top of SQLAlchemy Core.
 
 You write the SQL; this module runs it with named parameters (``:name``) and
-maps the result rows onto Pydantic models by column name - the same idea as
-Dapper's ``Query<T>`` in .NET.  No ORM sessions, no generated SQL.
+hands each result row to a mapper function (see app/data/mappers.py) that
+builds the model - the same idea as Dapper's ``Query<T>`` with a custom map
+function in .NET.  No ORM sessions, no generated SQL.
 
 Note: ``:name`` is the parameter marker, so use ``CAST(x AS type)`` rather
 than the ``x::type`` shorthand in SQL strings.
 """
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Mapping
 from functools import lru_cache
 from typing import Any, TypeVar
 
-from pydantic import BaseModel
 from sqlalchemy import Connection, Engine, create_engine, text
 
 from app.config import get_settings
 
-T = TypeVar("T", bound=BaseModel)
+T = TypeVar("T")
+
+# Turns one result row (column name -> value) into a model.
+RowMapper = Callable[[Mapping[str, Any]], T]
 
 
 @lru_cache
@@ -30,13 +33,13 @@ class Db:
     def __init__(self, conn: Connection):
         self.conn = conn
 
-    def query(self, model: type[T], sql: str, **params: Any) -> list[T]:
+    def query(self, mapper: RowMapper[T], sql: str, **params: Any) -> list[T]:
         rows = self.conn.execute(text(sql), params).mappings().all()
-        return [model.model_validate(dict(row)) for row in rows]
+        return [mapper(row) for row in rows]
 
-    def query_one(self, model: type[T], sql: str, **params: Any) -> T | None:
+    def query_one(self, mapper: RowMapper[T], sql: str, **params: Any) -> T | None:
         row = self.conn.execute(text(sql), params).mappings().first()
-        return model.model_validate(dict(row)) if row is not None else None
+        return mapper(row) if row is not None else None
 
     def scalar(self, sql: str, **params: Any) -> Any:
         return self.conn.execute(text(sql), params).scalar()

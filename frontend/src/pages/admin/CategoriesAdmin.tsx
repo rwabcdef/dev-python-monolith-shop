@@ -19,13 +19,13 @@ export default function CategoriesAdmin() {
 
   const open = (c?: Category) => {
     setDialogError(undefined);
-    setEditing({ id: c?.CAT_Id, data: { CAT_Name: c?.CAT_Name ?? '', CAT_Desc: c?.CAT_Desc ?? '' } });
+    setEditing({ id: c?.Id, data: { Name: c?.Name ?? '', Description: c?.Description ?? '' } });
   };
 
   const save = async () => {
     if (!editing) return;
     try {
-      const body = { ...editing.data, CAT_Desc: editing.data.CAT_Desc || null };
+      const body = { ...editing.data, Description: editing.data.Description || null };
       if (editing.id) await api.updateCategory(editing.id, body);
       else await api.createCategory(body);
       setEditing(null);
@@ -37,9 +37,9 @@ export default function CategoriesAdmin() {
   };
 
   const remove = async (c: Category) => {
-    if (!confirm(`Delete ${c.CAT_Name}?`)) return;
+    if (!confirm(`Delete ${c.Name}?`)) return;
     try {
-      await api.deleteCategory(c.CAT_Id);
+      await api.deleteCategory(c.Id);
       notify('Category deleted', 'success');
       reload();
     } catch (e) {
@@ -62,10 +62,10 @@ export default function CategoriesAdmin() {
             </TableHead>
             <TableBody>
               {data?.map((c) => (
-                <TableRow key={c.CAT_Id} hover>
-                  <TableCell>{c.CAT_Id}</TableCell>
-                  <TableCell>{c.CAT_Name}</TableCell>
-                  <TableCell>{c.CAT_Desc}</TableCell>
+                <TableRow key={c.Id} hover>
+                  <TableCell>{c.Id}</TableCell>
+                  <TableCell>{c.Name}</TableCell>
+                  <TableCell>{c.Description}</TableCell>
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                     <IconButton size="small" aria-label="edit" onClick={() => open(c)}><EditIcon /></IconButton>
                     <IconButton size="small" aria-label="delete" onClick={() => remove(c)}><DeleteIcon /></IconButton>
@@ -81,10 +81,10 @@ export default function CategoriesAdmin() {
           <DialogTitle>{editing.id ? 'Edit category' : 'New category'}</DialogTitle>
           <DialogContent>
             <Stack spacing={2} sx={{ mt: 1 }}>
-              <TextField label="Name" value={editing.data.CAT_Name}
-                onChange={(e) => setEditing({ ...editing, data: { ...editing.data, CAT_Name: e.target.value } })} />
-              <TextField label="Description" multiline minRows={2} value={editing.data.CAT_Desc ?? ''}
-                onChange={(e) => setEditing({ ...editing, data: { ...editing.data, CAT_Desc: e.target.value } })} />
+              <TextField label="Name" value={editing.data.Name}
+                onChange={(e) => setEditing({ ...editing, data: { ...editing.data, Name: e.target.value } })} />
+              <TextField label="Description" multiline minRows={2} value={editing.data.Description ?? ''}
+                onChange={(e) => setEditing({ ...editing, data: { ...editing.data, Description: e.target.value } })} />
               <ErrorAlert error={dialogError} />
             </Stack>
           </DialogContent>

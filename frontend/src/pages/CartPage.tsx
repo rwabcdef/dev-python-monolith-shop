@@ -22,7 +22,7 @@ export default function CartPage() {
 
   // Prefill the shipping address from the customer profile.
   useEffect(() => {
-    if (authenticated) api.me().then((c) => setAddress((a) => a || c.CUS_Address || '')).catch(() => {});
+    if (authenticated) api.me().then((c) => setAddress((a) => a || c.Address || '')).catch(() => {});
   }, [authenticated]);
 
   const placeOrder = async () => {
@@ -30,12 +30,12 @@ export default function CartPage() {
     setError(undefined);
     try {
       const order = await api.placeOrder({
-        items: cart.lines.map((l) => ({ ORI_PRD_Id: l.product.PRD_Id, ORI_Quantity: l.quantity })),
-        ORD_ShipAddress: address || null,
+        items: cart.lines.map((l) => ({ ProductId: l.product.Id, Quantity: l.quantity })),
+        ShipAddress: address || null,
       });
       cart.clear();
-      notify(`Order ${order.ORD_Number} placed`, 'success');
-      navigate(`/orders/${order.ORD_Id}`);
+      notify(`Order ${order.Number} placed`, 'success');
+      navigate(`/orders/${order.Id}`);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -72,19 +72,19 @@ export default function CartPage() {
               </TableHead>
               <TableBody>
                 {cart.lines.map(({ product, quantity }) => (
-                  <TableRow key={product.PRD_Id} data-testid="cart-row">
-                    <TableCell>{product.PRD_Name}</TableCell>
-                    <TableCell align="right">{money(product.PRD_Price)}</TableCell>
+                  <TableRow key={product.Id} data-testid="cart-row">
+                    <TableCell>{product.Name}</TableCell>
+                    <TableCell align="right">{money(product.Price)}</TableCell>
                     <TableCell align="center">
                       <TextField
                         type="number" size="small" value={quantity}
-                        onChange={(e) => cart.setQuantity(product.PRD_Id, Math.max(1, Number(e.target.value)))}
+                        onChange={(e) => cart.setQuantity(product.Id, Math.max(1, Number(e.target.value)))}
                         slotProps={{ htmlInput: { min: 1, 'data-testid': 'cart-qty' } }}
                       />
                     </TableCell>
-                    <TableCell align="right">{money(product.PRD_Price * quantity)}</TableCell>
+                    <TableCell align="right">{money(product.Price * quantity)}</TableCell>
                     <TableCell>
-                      <IconButton aria-label="remove" onClick={() => cart.remove(product.PRD_Id)}
+                      <IconButton aria-label="remove" onClick={() => cart.remove(product.Id)}
                         data-testid="cart-remove">
                         <DeleteIcon />
                       </IconButton>

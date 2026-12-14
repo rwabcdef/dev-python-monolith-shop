@@ -1,4 +1,5 @@
 from app.data.db import Db
+from app.data.mappers import ProductMapper
 from app.models import Product, ProductIn, ProductSort
 
 _SELECT = """
@@ -48,7 +49,7 @@ class ProductRepository:
 
         total = self.db.scalar(f'SELECT COUNT(*) FROM "Product" p {clause}', **params)
         items = self.db.query(
-            Product,
+            ProductMapper.from_row,
             f"{_SELECT} {clause} ORDER BY {_ORDER_BY[sort]} LIMIT :limit OFFSET :offset",
             **params,
             limit=limit,
@@ -58,34 +59,35 @@ class ProductRepository:
 
     def get(self, prd_id: int) -> Product | None:
         return self.db.query_one(
-            Product, f'{_SELECT} WHERE p."PRD_Id" = :prd_id', prd_id=prd_id
+            ProductMapper.from_row, f'{_SELECT} WHERE p."PRD_Id" = :prd_id', prd_id=prd_id
         )
 
     def get_by_sku(self, sku: str) -> Product | None:
         return self.db.query_one(
-            Product, f'{_SELECT} WHERE lower(p."PRD_Sku") = lower(:sku)', sku=sku
+            ProductMapper.from_row, f'{_SELECT} WHERE lower(p."PRD_Sku") = lower(:sku)', sku=sku
         )
 
     def create(self, data: ProductIn) -> Product:
         prd_id = self.db.scalar(
             """INSERT INTO "Product" ("PRD_CAT_Id", "PRD_Sku", "PRD_Name", "PRD_Desc",
                    "PRD_Price", "PRD_Stock", "PRD_ImageUrl", "PRD_IsActive")
-               VALUES (:cat_id, :sku, :name, :desc, :price, :stock, :image, :active)
+               VALUES (:PRD_CAT_Id, :PRD_Sku, :PRD_Name, :PRD_Desc,
+                       :PRD_Price, :PRD_Stock, :PRD_ImageUrl, :PRD_IsActive)
                RETURNING "PRD_Id" """,
-            **self._params(data),
+            **ProductMapper.to_params(data),
         )
         return self.get(prd_id)
 
     def update(self, prd_id: int, data: ProductIn) -> Product | None:
         updated = self.db.execute(
             """UPDATE "Product" SET
-                   "PRD_CAT_Id" = :cat_id, "PRD_Sku" = :sku, "PRD_Name" = :name,
-                   "PRD_Desc" = :desc, "PRD_Price" = :price, "PRD_Stock" = :stock,
-                   "PRD_ImageUrl" = :image, "PRD_IsActive" = :active,
+                   "PRD_CAT_Id" = :PRD_CAT_Id, "PRD_Sku" = :PRD_Sku, "PRD_Name" = :PRD_Name,
+                   "PRD_Desc" = :PRD_Desc, "PRD_Price" = :PRD_Price, "PRD_Stock" = :PRD_Stock,
+                   "PRD_ImageUrl" = :PRD_ImageUrl, "PRD_IsActive" = :PRD_IsActive,
                    "PRD_UpdatedAt" = now()
                WHERE "PRD_Id" = :prd_id""",
             prd_id=prd_id,
-            **self._params(data),
+            **ProductMapper.to_params(data),
         )
         return self.get(prd_id) if updated else None
 
@@ -116,16 +118,3 @@ class ProductRepository:
             prd_id=prd_id,
             qty=quantity,
         )
-
-    @staticmethod
-    def _params(data: ProductIn) -> dict:
-        return {
-            "cat_id": data.PRD_CAT_Id,
-            "sku": data.PRD_Sku,
-            "name": data.PRD_Name,
-            "desc": data.PRD_Desc,
-            "price": data.PRD_Price,
-            "stock": data.PRD_Stock,
-            "image": data.PRD_ImageUrl,
-            "active": data.PRD_IsActive,
-        }

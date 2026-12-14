@@ -17,12 +17,12 @@ class CategoryService:
         return category
 
     def create(self, data: CategoryIn) -> Category:
-        self._ensure_unique_name(data.CAT_Name)
+        self._ensure_unique_name(data.Name)
         return self.categories.create(data)
 
     def update(self, cat_id: int, data: CategoryIn) -> Category:
         self.get(cat_id)
-        self._ensure_unique_name(data.CAT_Name, except_id=cat_id)
+        self._ensure_unique_name(data.Name, except_id=cat_id)
         return self.categories.update(cat_id, data)
 
     def delete(self, cat_id: int) -> None:
@@ -33,5 +33,5 @@ class CategoryService:
 
     def _ensure_unique_name(self, name: str, except_id: int | None = None) -> None:
         existing = self.categories.get_by_name(name)
-        if existing is not None and existing.CAT_Id != except_id:
+        if existing is not None and existing.Id != except_id:
             raise ConflictError(f"Category '{name}' already exists")

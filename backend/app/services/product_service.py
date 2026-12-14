@@ -35,7 +35,7 @@ class ProductService:
 
     def get(self, prd_id: int, include_inactive: bool = False) -> Product:
         product = self.products.get(prd_id)
-        if product is None or (not product.PRD_IsActive and not include_inactive):
+        if product is None or (not product.IsActive and not include_inactive):
             raise NotFoundError(f"Product {prd_id} not found")
         return product
 
@@ -52,13 +52,13 @@ class ProductService:
         self.get(prd_id, include_inactive=True)
         if self.products.has_order_items(prd_id):
             raise BusinessRuleError(
-                "Product appears on orders and cannot be deleted; set PRD_IsActive=false instead"
+                "Product appears on orders and cannot be deleted; set IsActive=false instead"
             )
         self.products.delete(prd_id)
 
     def _validate(self, data: ProductIn, except_id: int | None = None) -> None:
-        if self.categories.get(data.PRD_CAT_Id) is None:
-            raise BusinessRuleError(f"Category {data.PRD_CAT_Id} does not exist")
-        existing = self.products.get_by_sku(data.PRD_Sku)
-        if existing is not None and existing.PRD_Id != except_id:
-            raise ConflictError(f"SKU '{data.PRD_Sku}' is already used")
+        if self.categories.get(data.CategoryId) is None:
+            raise BusinessRuleError(f"Category {data.CategoryId} does not exist")
+        existing = self.products.get_by_sku(data.Sku)
+        if existing is not None and existing.Id != except_id:
+            raise ConflictError(f"SKU '{data.Sku}' is already used")

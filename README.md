@@ -80,19 +80,42 @@ no stock.
 ### Writing your own SQL (Dapper-style)
 
 SQLAlchemy does not force you to use its ORM. This project uses only SQLAlchemy **Core**:
-`text()` statements with named parameters, mapped onto Pydantic models by column name.
-`data/db.py` is about 40 lines:
+`text()` statements with named parameters. Each result row goes through a mapper function
+from `data/mappers.py`, which builds the model. `data/db.py` is about 40 lines:
 
 ```python
-products = db.query(Product,
-    'SELECT * FROM "Product" WHERE "PRD_CAT_Id" = :cat_id ORDER BY "PRD_Name"',
+products = db.query(ProductMapper.from_row,
+    f'{_SELECT} WHERE p."PRD_CAT_Id" = :cat_id ORDER BY p."PRD_Name"',
     cat_id=3)                                  # -> list[Product]
-product  = db.query_one(Product, '... WHERE "PRD_Id" = :id', id=1)   # -> Product | None
+product  = db.query_one(ProductMapper.from_row, f'{_SELECT} WHERE p."PRD_Id" = :id', id=1)  # -> Product | None
 count    = db.scalar('SELECT COUNT(*) FROM "Product"')
 rows     = db.execute('UPDATE "Product" SET ... WHERE ...', ...)     # -> affected row count
 ```
 
 `:name` marks a parameter, so write casts as `CAST(x AS int)` rather than `x::int`.
+
+### Models and mappers
+
+The models in `models.py` don't use the database names. The column `PRD_CAT_Id` is the field
+`Product.CategoryId`. The models are what the services work with and what the API returns, so
+the API JSON and `frontend/src/api/types.ts` use the model names too.
+
+`data/mappers.py` is the only place the two sets of names meet. It has one static class per
+entity, and each class maps every field explicitly, one line each:
+
+```python
+class ProductMapper:
+    @staticmethod
+    def from_row(row) -> Product:            # result row -> model
+        return Product(Id=row["PRD_Id"], CategoryId=row["PRD_CAT_Id"], ...)
+
+    @staticmethod
+    def to_params(data: ProductIn) -> dict:  # model -> SQL parameters
+        return {"PRD_CAT_Id": data.CategoryId, "PRD_Sku": data.Sku, ...}
+```
+
+The keys of `to_params` are the column names, and the SQL uses them as parameters
+(`VALUES (:PRD_CAT_Id, :PRD_Sku, ...)`). `tests/unit/test_mappers.py` checks every mapping.
 
 ### Database conventions
 
@@ -108,7 +131,8 @@ Foreign keys are named `<owner prefix>_<referenced prefix>_Id`.
 | `OrderItem` | `ORI_Id`, `ORI_ORD_Id`, `ORI_PRD_Id`, `ORI_Quantity`, `ORI_UnitPrice`, `ORI_LineTotal` |
 
 Postgres folds unquoted names to lower case, so the SQL **double-quotes every identifier**,
-for example `"Product"."PRD_Name"`. The API JSON uses the same field names.
+for example `"Product"."PRD_Name"`. These names stay in the data layer: see
+[Models and mappers](#models-and-mappers).
 
 The schema and example data are in `db/init/sql/schema.sql` and `db/init/sql/seed.sql`. Both
 shop databases load them the first time the Postgres volume starts. The example data has

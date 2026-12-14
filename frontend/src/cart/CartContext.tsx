@@ -35,19 +35,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const value = useMemo<CartState>(() => ({
     lines,
     count: lines.reduce((n, l) => n + l.quantity, 0),
-    total: lines.reduce((t, l) => t + l.quantity * l.product.PRD_Price, 0),
+    total: lines.reduce((t, l) => t + l.quantity * l.product.Price, 0),
     add: (product, quantity = 1) =>
       setLines((prev) => {
-        const existing = prev.find((l) => l.product.PRD_Id === product.PRD_Id);
+        const existing = prev.find((l) => l.product.Id === product.Id);
         if (existing) {
           return prev.map((l) =>
-            l === existing ? { ...l, quantity: Math.min(l.quantity + quantity, product.PRD_Stock) } : l);
+            l === existing ? { ...l, quantity: Math.min(l.quantity + quantity, product.Stock) } : l);
         }
-        return [...prev, { product, quantity: Math.min(quantity, product.PRD_Stock) }];
+        return [...prev, { product, quantity: Math.min(quantity, product.Stock) }];
       }),
     setQuantity: (productId, quantity) =>
-      setLines((prev) => prev.map((l) => (l.product.PRD_Id === productId ? { ...l, quantity } : l))),
-    remove: (productId) => setLines((prev) => prev.filter((l) => l.product.PRD_Id !== productId)),
+      setLines((prev) => prev.map((l) => (l.product.Id === productId ? { ...l, quantity } : l))),
+    remove: (productId) => setLines((prev) => prev.filter((l) => l.product.Id !== productId)),
     clear: () => setLines([]),
   }), [lines]);
 

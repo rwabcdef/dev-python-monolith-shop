@@ -13,8 +13,8 @@ import { ErrorAlert, Loading, money, useLoader } from '../../components/common';
 import { useNotify } from '../../components/Notifier';
 
 const EMPTY: ProductIn = {
-  PRD_CAT_Id: 0, PRD_Sku: '', PRD_Name: '', PRD_Desc: '', PRD_Price: 0, PRD_Stock: 0,
-  PRD_ImageUrl: '', PRD_IsActive: true,
+  CategoryId: 0, Sku: '', Name: '', Description: '', Price: 0, Stock: 0,
+  ImageUrl: '', IsActive: true,
 };
 
 export default function ProductsAdmin() {
@@ -29,9 +29,9 @@ export default function ProductsAdmin() {
   const notify = useNotify();
 
   const remove = async (p: Product) => {
-    if (!confirm(`Delete ${p.PRD_Name}?`)) return;
+    if (!confirm(`Delete ${p.Name}?`)) return;
     try {
-      await api.deleteProduct(p.PRD_Id);
+      await api.deleteProduct(p.Id);
       notify('Product deleted', 'success');
       products.reload();
     } catch (e) {
@@ -44,7 +44,7 @@ export default function ProductsAdmin() {
       <Toolbar sx={{ justifyContent: 'space-between' }}>
         <Typography variant="h6">Products</Typography>
         <Button variant="contained" startIcon={<AddIcon />} data-testid="product-add"
-          onClick={() => setEditing({ data: { ...EMPTY, PRD_CAT_Id: categories.data?.[0]?.CAT_Id ?? 0 } })}>
+          onClick={() => setEditing({ data: { ...EMPTY, CategoryId: categories.data?.[0]?.Id ?? 0 } })}>
           New product
         </Button>
       </Toolbar>
@@ -61,20 +61,20 @@ export default function ProductsAdmin() {
             </TableHead>
             <TableBody>
               {products.data?.items.map((p) => (
-                <TableRow key={p.PRD_Id} hover>
-                  <TableCell>{p.PRD_Id}</TableCell>
-                  <TableCell>{p.PRD_Sku}</TableCell>
-                  <TableCell>{p.PRD_Name}</TableCell>
-                  <TableCell>{p.CAT_Name}</TableCell>
-                  <TableCell align="right">{money(p.PRD_Price)}</TableCell>
-                  <TableCell align="right">{p.PRD_Stock}</TableCell>
+                <TableRow key={p.Id} hover>
+                  <TableCell>{p.Id}</TableCell>
+                  <TableCell>{p.Sku}</TableCell>
+                  <TableCell>{p.Name}</TableCell>
+                  <TableCell>{p.CategoryName}</TableCell>
+                  <TableCell align="right">{money(p.Price)}</TableCell>
+                  <TableCell align="right">{p.Stock}</TableCell>
                   <TableCell>
-                    <Chip size="small" label={p.PRD_IsActive ? 'Active' : 'Inactive'}
-                      color={p.PRD_IsActive ? 'success' : 'default'} />
+                    <Chip size="small" label={p.IsActive ? 'Active' : 'Inactive'}
+                      color={p.IsActive ? 'success' : 'default'} />
                   </TableCell>
                   <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                     <IconButton size="small" aria-label="edit"
-                      onClick={() => setEditing({ id: p.PRD_Id, data: toInput(p) })}><EditIcon /></IconButton>
+                      onClick={() => setEditing({ id: p.Id, data: toInput(p) })}><EditIcon /></IconButton>
                     <IconButton size="small" aria-label="delete" onClick={() => remove(p)}><DeleteIcon /></IconButton>
                   </TableCell>
                 </TableRow>
@@ -100,8 +100,8 @@ export default function ProductsAdmin() {
 }
 
 function toInput(p: Product): ProductIn {
-  const { PRD_Id: _id, PRD_CreatedAt: _c, PRD_UpdatedAt: _u, CAT_Name: _n, ...rest } = p;
-  return { ...rest, PRD_Desc: rest.PRD_Desc ?? '', PRD_ImageUrl: rest.PRD_ImageUrl ?? '' };
+  const { Id: _id, CreatedAt: _c, UpdatedAt: _u, CategoryName: _n, ...rest } = p;
+  return { ...rest, Description: rest.Description ?? '', ImageUrl: rest.ImageUrl ?? '' };
 }
 
 function ProductDialog({ initial, categories, onClose, onSaved }: {
@@ -116,7 +116,7 @@ function ProductDialog({ initial, categories, onClose, onSaved }: {
 
   const save = async () => {
     try {
-      const body = { ...data, PRD_Desc: data.PRD_Desc || null, PRD_ImageUrl: data.PRD_ImageUrl || null };
+      const body = { ...data, Description: data.Description || null, ImageUrl: data.ImageUrl || null };
       if (initial.id) await api.updateProduct(initial.id, body);
       else await api.createProduct(body);
       onSaved();
@@ -131,38 +131,38 @@ function ProductDialog({ initial, categories, onClose, onSaved }: {
       <DialogContent>
         <Grid container spacing={2} sx={{ mt: 0.5 }}>
           <Grid size={{ xs: 12, sm: 6 }}>
-            <TextField fullWidth label="SKU" value={data.PRD_Sku} onChange={(e) => set({ PRD_Sku: e.target.value })} />
+            <TextField fullWidth label="SKU" value={data.Sku} onChange={(e) => set({ Sku: e.target.value })} />
           </Grid>
           <Grid size={{ xs: 12, sm: 6 }}>
-            <TextField fullWidth select label="Category" value={data.PRD_CAT_Id}
-              onChange={(e) => set({ PRD_CAT_Id: Number(e.target.value) })}>
-              {categories.map((c) => <MenuItem key={c.CAT_Id} value={c.CAT_Id}>{c.CAT_Name}</MenuItem>)}
+            <TextField fullWidth select label="Category" value={data.CategoryId}
+              onChange={(e) => set({ CategoryId: Number(e.target.value) })}>
+              {categories.map((c) => <MenuItem key={c.Id} value={c.Id}>{c.Name}</MenuItem>)}
             </TextField>
           </Grid>
           <Grid size={12}>
-            <TextField fullWidth label="Name" value={data.PRD_Name} onChange={(e) => set({ PRD_Name: e.target.value })} />
+            <TextField fullWidth label="Name" value={data.Name} onChange={(e) => set({ Name: e.target.value })} />
           </Grid>
           <Grid size={12}>
-            <TextField fullWidth multiline minRows={2} label="Description" value={data.PRD_Desc ?? ''}
-              onChange={(e) => set({ PRD_Desc: e.target.value })} />
+            <TextField fullWidth multiline minRows={2} label="Description" value={data.Description ?? ''}
+              onChange={(e) => set({ Description: e.target.value })} />
           </Grid>
           <Grid size={{ xs: 6 }}>
-            <TextField fullWidth type="number" label="Price" value={data.PRD_Price}
-              onChange={(e) => set({ PRD_Price: Number(e.target.value) })}
+            <TextField fullWidth type="number" label="Price" value={data.Price}
+              onChange={(e) => set({ Price: Number(e.target.value) })}
               slotProps={{ htmlInput: { step: '0.01', min: 0 } }} />
           </Grid>
           <Grid size={{ xs: 6 }}>
-            <TextField fullWidth type="number" label="Stock" value={data.PRD_Stock}
-              onChange={(e) => set({ PRD_Stock: Number(e.target.value) })}
+            <TextField fullWidth type="number" label="Stock" value={data.Stock}
+              onChange={(e) => set({ Stock: Number(e.target.value) })}
               slotProps={{ htmlInput: { min: 0 } }} />
           </Grid>
           <Grid size={12}>
-            <TextField fullWidth label="Image URL" value={data.PRD_ImageUrl ?? ''}
-              onChange={(e) => set({ PRD_ImageUrl: e.target.value })} />
+            <TextField fullWidth label="Image URL" value={data.ImageUrl ?? ''}
+              onChange={(e) => set({ ImageUrl: e.target.value })} />
           </Grid>
           <Grid size={12}>
             <FormControlLabel label="Active"
-              control={<Switch checked={data.PRD_IsActive} onChange={(e) => set({ PRD_IsActive: e.target.checked })} />} />
+              control={<Switch checked={data.IsActive} onChange={(e) => set({ IsActive: e.target.checked })} />} />
           </Grid>
         </Grid>
         <ErrorAlert error={error} />

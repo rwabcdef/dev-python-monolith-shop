@@ -79,5 +79,5 @@ export const api = {
   cancelOrder: (id: number) => request<Order>('POST', `/orders/${id}/cancel`),
   allOrders: (status?: OrderStatus) => request<Order[]>('GET', `/admin/orders${qs({ status })}`),
   setOrderStatus: (id: number, status: OrderStatus) =>
-    request<Order>('PUT', `/admin/orders/${id}/status`, { ORD_Status: status }),
+    request<Order>('PUT', `/admin/orders/${id}/status`, { Status: status }),
 };

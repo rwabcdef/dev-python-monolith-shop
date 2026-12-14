@@ -109,9 +109,9 @@ def token_request(user, password):
 
 
 product_body = {
-    "PRD_CAT_Id": 1, "PRD_Sku": "PM-{{$randomInt}}", "PRD_Name": "Postman Gadget",
-    "PRD_Desc": "Created from Postman", "PRD_Price": 19.99, "PRD_Stock": 10,
-    "PRD_ImageUrl": "https://picsum.photos/seed/postman/400/300", "PRD_IsActive": True,
+    "CategoryId": 1, "Sku": "PM-{{$randomInt}}", "Name": "Postman Gadget",
+    "Description": "Created from Postman", "Price": 19.99, "Stock": 10,
+    "ImageUrl": "https://picsum.photos/seed/postman/400/300", "IsActive": True,
 }
 
 collection = {
@@ -123,7 +123,7 @@ collection = {
             "Every request sends `Authorization: Bearer {{access_token}}`; the collection pre-request "
             "script fetches/refreshes that token from Keycloak for `{{username}}`/`{{password}}`. "
             "Run *Auth > Get token - admin* or *- customer1* to switch user.\n\n"
-            "Field names match the database columns (PRD_Id, PRD_Name, ...)."
+            "Field names are the backend model names (Id, Name, CategoryId, ...), not the database columns."
         ),
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     },
@@ -136,10 +136,10 @@ collection = {
             req("List categories", "GET", "/categories", anonymous=True, tests=status(200)),
             req("Get category", "GET", "/categories/1", anonymous=True, tests=status(200)),
             req("Create category (admin)", "POST", "/categories",
-                body={"CAT_Name": "Garden {{$randomInt}}", "CAT_Desc": "Plants and tools"},
-                tests=status(201) + ["pm.environment.set('categoryId', pm.response.json().CAT_Id);"]),
+                body={"Name": "Garden {{$randomInt}}", "Description": "Plants and tools"},
+                tests=status(201) + ["pm.environment.set('categoryId', pm.response.json().Id);"]),
             req("Update category (admin)", "PUT", "/categories/{{categoryId}}",
-                body={"CAT_Name": "Garden & Outdoor {{$randomInt}}", "CAT_Desc": "Updated from Postman"},
+                body={"Name": "Garden & Outdoor {{$randomInt}}", "Description": "Updated from Postman"},
                 tests=status(200)),
             req("Delete category (admin)", "DELETE", "/categories/{{categoryId}}", tests=status(204)),
         ]},
@@ -150,16 +150,16 @@ collection = {
             ], desc="sort: name | price_asc | price_desc | newest. includeInactive only works for admins."),
             req("Get product", "GET", "/products/1", tests=status(200)),
             req("Create product (admin)", "POST", "/products", body=product_body,
-                tests=status(201) + ["pm.environment.set('productId', pm.response.json().PRD_Id);"]),
+                tests=status(201) + ["pm.environment.set('productId', pm.response.json().Id);"]),
             req("Update product (admin)", "PUT", "/products/{{productId}}",
-                body={**product_body, "PRD_Sku": "PM-UPD-{{$randomInt}}", "PRD_Price": 24.99}, tests=status(200)),
+                body={**product_body, "Sku": "PM-UPD-{{$randomInt}}", "Price": 24.99}, tests=status(200)),
             req("Delete product (admin)", "DELETE", "/products/{{productId}}", tests=status(204)),
         ]},
         {"name": "Customers", "item": [
             req("My profile", "GET", "/me", tests=status(200)),
             req("Update my profile", "PUT", "/me", body={
-                "CUS_FirstName": "Chris", "CUS_LastName": "Customer",
-                "CUS_Phone": "+44 7700 900002", "CUS_Address": "22 Market Road, Leeds, LS1 4AB"},
+                "FirstName": "Chris", "LastName": "Customer",
+                "Phone": "+44 7700 900002", "Address": "22 Market Road, Leeds, LS1 4AB"},
                 tests=status(200)),
             req("Token info", "GET", "/me/token", tests=status(200),
                 desc="What the API read from the bearer token (user, roles)."),
@@ -169,17 +169,17 @@ collection = {
         {"name": "Orders", "item": [
             req("My orders", "GET", "/orders", tests=status(200)),
             req("Place order", "POST", "/orders", body={
-                "items": [{"ORI_PRD_Id": 2, "ORI_Quantity": 1}, {"ORI_PRD_Id": 13, "ORI_Quantity": 2}],
-                "ORD_ShipAddress": None},
-                tests=status(201) + ["pm.environment.set('orderId', pm.response.json().ORD_Id);"],
-                desc="ORD_ShipAddress null = use the customer's saved address."),
+                "items": [{"ProductId": 2, "Quantity": 1}, {"ProductId": 13, "Quantity": 2}],
+                "ShipAddress": None},
+                tests=status(201) + ["pm.environment.set('orderId', pm.response.json().Id);"],
+                desc="ShipAddress null = use the customer's saved address."),
             req("Get order", "GET", "/orders/{{orderId}}", tests=status(200)),
             req("Pay order (simulated)", "POST", "/orders/{{orderId}}/pay", tests=status(200)),
             req("Cancel order", "POST", "/orders/{{orderId}}/cancel", tests=status(200)),
             req("All orders (admin)", "GET", "/admin/orders", tests=status(200),
                 query=[("status", "Pending", True)]),
             req("Change order status (admin)", "PUT", "/admin/orders/{{orderId}}/status",
-                body={"ORD_Status": "Shipped"},
+                body={"Status": "Shipped"},
                 desc="Pending->Paid|Cancelled, Paid->Shipped|Cancelled, Shipped->Delivered"),
         ]},
     ],

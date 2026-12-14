@@ -62,4 +62,4 @@ def list_all_orders(status: OrderStatus | None = None, svc: OrderService = Depen
 def change_order_status(
     ord_id: int, data: OrderStatusUpdate, svc: OrderService = Depends(order_service)
 ):
-    return svc.change_status(ord_id, data.ORD_Status)
+    return svc.change_status(ord_id, data.Status)

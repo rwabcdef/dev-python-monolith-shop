@@ -40,7 +40,7 @@ class OrderService:
     # ------------------------------------------------------------ queries
     def list_mine(self, user: CurrentUser) -> list[Order]:
         customer = self.customers.get_or_create_for_user(user)
-        return self.orders.list_for_customer(customer.CUS_Id)
+        return self.orders.list_for_customer(customer.Id)
 
     def list_all(self, status: OrderStatus | None = None) -> list[Order]:
         return self.orders.list_all(status)
@@ -49,7 +49,7 @@ class OrderService:
         order = self._load(ord_id)
         if not user.is_admin:
             customer = self.customers.get_or_create_for_user(user)
-            if order.ORD_CUS_Id != customer.CUS_Id:
+            if order.CustomerId != customer.Id:
                 # Same answer as "missing" so ids of other people's orders don't leak.
                 raise NotFoundError(f"Order {ord_id} not found")
         return order
@@ -57,31 +57,31 @@ class OrderService:
     # ----------------------------------------------------------- commands
     def place_order(self, user: CurrentUser, data: OrderCreate) -> Order:
         customer = self.customers.get_or_create_for_user(user)
-        ship_address = (data.ORD_ShipAddress or customer.CUS_Address or "").strip()
+        ship_address = (data.ShipAddress or customer.Address or "").strip()
         if not ship_address:
             raise BusinessRuleError("A shipping address is required")
 
         # Merge duplicate lines for the same product.
         quantities: OrderedDict[int, int] = OrderedDict()
         for line in data.items:
-            quantities[line.ORI_PRD_Id] = quantities.get(line.ORI_PRD_Id, 0) + line.ORI_Quantity
+            quantities[line.ProductId] = quantities.get(line.ProductId, 0) + line.Quantity
 
         lines: list[tuple[int, int, Decimal]] = []
         for prd_id, qty in quantities.items():
             product = self.products.get(prd_id)
-            if product is None or not product.PRD_IsActive:
+            if product is None or not product.IsActive:
                 raise BusinessRuleError(f"Product {prd_id} is not available")
             # Stock is taken atomically in SQL; if any line fails the whole
             # request transaction rolls back.
             if not self.products.decrement_stock(prd_id, qty):
                 raise BusinessRuleError(
-                    f"Not enough stock for '{product.PRD_Name}' (requested {qty})"
+                    f"Not enough stock for '{product.Name}' (requested {qty})"
                 )
-            lines.append((prd_id, qty, product.PRD_Price))
+            lines.append((prd_id, qty, product.Price))
 
         total = sum((price * qty for _, qty, price in lines), Decimal("0"))
         ord_id = self.orders.create(
-            cus_id=customer.CUS_Id,
+            cus_id=customer.Id,
             number=self.number_factory(),
             total=total,
             ship_address=ship_address,
@@ -105,15 +105,15 @@ class OrderService:
 
     # ----------------------------------------------------------- helpers
     def _transition(self, order: Order, new_status: OrderStatus) -> Order:
-        if new_status not in ALLOWED_TRANSITIONS[order.ORD_Status]:
+        if new_status not in ALLOWED_TRANSITIONS[order.Status]:
             raise BusinessRuleError(
-                f"Order {order.ORD_Number} cannot go from {order.ORD_Status} to {new_status}"
+                f"Order {order.Number} cannot go from {order.Status} to {new_status}"
             )
         if new_status == "Cancelled":
             for item in order.items:
-                self.products.increment_stock(item.ORI_PRD_Id, item.ORI_Quantity)
-        self.orders.update_status(order.ORD_Id, new_status)
-        return self._load(order.ORD_Id)
+                self.products.increment_stock(item.ProductId, item.Quantity)
+        self.orders.update_status(order.Id, new_status)
+        return self._load(order.Id)
 
     def _load(self, ord_id: int) -> Order:
         order = self.orders.get(ord_id)

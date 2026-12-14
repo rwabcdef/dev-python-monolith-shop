@@ -21,16 +21,16 @@ export default function CustomersAdmin() {
             </TableHead>
             <TableBody>
               {data?.map((c) => (
-                <TableRow key={c.CUS_Id} hover>
-                  <TableCell>{c.CUS_Id}</TableCell>
-                  <TableCell>{c.CUS_FirstName} {c.CUS_LastName}</TableCell>
-                  <TableCell>{c.CUS_Email}</TableCell>
-                  <TableCell>{c.CUS_Phone}</TableCell>
+                <TableRow key={c.Id} hover>
+                  <TableCell>{c.Id}</TableCell>
+                  <TableCell>{c.FirstName} {c.LastName}</TableCell>
+                  <TableCell>{c.Email}</TableCell>
+                  <TableCell>{c.Phone}</TableCell>
                   <TableCell>
-                    <Chip size="small" label={c.CUS_KeycloakId ? 'linked' : 'not linked'}
-                      color={c.CUS_KeycloakId ? 'success' : 'default'} />
+                    <Chip size="small" label={c.KeycloakId ? 'linked' : 'not linked'}
+                      color={c.KeycloakId ? 'success' : 'default'} />
                   </TableCell>
-                  <TableCell>{dateTime(c.CUS_CreatedAt)}</TableCell>
+                  <TableCell>{dateTime(c.CreatedAt)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

@@ -59,9 +59,10 @@ Don't use well-known ports, or the ones dev-micro-py-3 uses (80, 5050, 15672).
 - `backend/app/services/`: business rules. No HTTP and no SQL here.
   `order_service.py` holds `ALLOWED_TRANSITIONS`.
 - `backend/app/data/`: `db.py` is the Dapper-style helper. `*_repository.py` files hold
-  all the SQL.
-- `backend/app/models.py`: Pydantic models shared by all layers. Field names equal the
-  DB column names.
+  all the SQL. `mappers.py` maps each column to its model field explicitly (row → model
+  and model → SQL parameters).
+- `backend/app/models.py`: Pydantic models for the service and API layers. Field names
+  don't depend on the DB (`Product.CategoryId`, not `PRD_CAT_Id`).
 - `backend/tests/unit/`: service tests using the in-memory fakes in `fakes.py`, plus
   API routing tests.
 - `frontend/src/`: `api/` (client and types), `auth/` (keycloak-js), `cart/`, `pages/`,
@@ -82,10 +83,15 @@ Don't use well-known ports, or the ones dev-micro-py-3 uses (80, 5050, 15672).
   `product_repository.py`). Write casts as `CAST(x AS t)`, never `x::t`.
 - **Naming.** Tables are PascalCase and singular. Columns are `<3-letter prefix>_<Name>`
   (`PRD_Name`). Foreign keys are `<owner>_<ref>_Id` (`PRD_CAT_Id`). Always double-quote
-  identifiers in SQL. API JSON and frontend types use the same names.
+  identifiers in SQL. DB names stay in `data/`. Models, API JSON and frontend types use
+  the model names (`Id`, `CategoryId`, `CategoryName`...).
+- **Mappers.** Repositories never build models from rows themselves. They pass
+  `XxxMapper.from_row` to `Db.query` / `query_one`, and build insert/update parameters with
+  `XxxMapper.to_params`, whose keys are the column names (`:PRD_Name`). When a column or
+  field changes, update the SQL, `mappers.py` and `tests/unit/test_mappers.py` together.
 - **Schema changes.** There are no migrations. Edit `schema.sql` (it drops and recreates
   everything) and `seed.sql`, then run `reset-db.ps1` for both DBs, or `docker compose down -v`.
-  Also update `models.py`, the repositories, `frontend/src/api/types.ts`, and the tests
+  Also update `models.py`, the repositories, `mappers.py`, `frontend/src/api/types.ts`, and the tests
   that count seeded rows.
 - **One transaction per request** (`get_db`). Stock changes rely on rollback when a
   later step fails. Keep `decrement_stock` atomic (`WHERE "PRD_Stock" >= :qty`).

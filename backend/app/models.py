@@ -1,8 +1,9 @@
-"""Data shapes shared by all layers.
+"""Data shapes shared by the service and API layers.
 
-Field names match the database columns exactly (``PRD_Id``, ``PRD_Name`` ...),
-so a row maps straight onto a model and the JSON the API returns uses the
-same names as the tables.
+Field names are independent of the database (``Product.Id``, not ``PRD_Id``).
+The data layer converts rows to and from these models in app/data/mappers.py,
+where every field is mapped explicitly.  The API returns these models, so the
+JSON uses the same names.
 """
 from datetime import datetime
 from decimal import Decimal
@@ -30,99 +31,99 @@ class PagedResult(BaseModel, Generic[T]):
 
 # --------------------------------------------------------------- Category
 class CategoryIn(BaseModel):
-    CAT_Name: str = Field(min_length=1, max_length=100)
-    CAT_Desc: str | None = Field(default=None, max_length=500)
+    Name: str = Field(min_length=1, max_length=100)
+    Description: str | None = Field(default=None, max_length=500)
 
 
 class Category(BaseModel):
-    CAT_Id: int
-    CAT_Name: str
-    CAT_Desc: str | None = None
-    CAT_CreatedAt: datetime | None = None
+    Id: int
+    Name: str
+    Description: str | None = None
+    CreatedAt: datetime | None = None
 
 
 # ---------------------------------------------------------------- Product
 class ProductIn(BaseModel):
-    PRD_CAT_Id: int
-    PRD_Sku: str = Field(min_length=1, max_length=30)
-    PRD_Name: str = Field(min_length=1, max_length=200)
-    PRD_Desc: str | None = None
-    PRD_Price: Money = Field(ge=0, max_digits=10, decimal_places=2)
-    PRD_Stock: int = Field(default=0, ge=0)
-    PRD_ImageUrl: str | None = Field(default=None, max_length=500)
-    PRD_IsActive: bool = True
+    CategoryId: int
+    Sku: str = Field(min_length=1, max_length=30)
+    Name: str = Field(min_length=1, max_length=200)
+    Description: str | None = None
+    Price: Money = Field(ge=0, max_digits=10, decimal_places=2)
+    Stock: int = Field(default=0, ge=0)
+    ImageUrl: str | None = Field(default=None, max_length=500)
+    IsActive: bool = True
 
 
 class Product(BaseModel):
-    PRD_Id: int
-    PRD_CAT_Id: int
-    PRD_Sku: str
-    PRD_Name: str
-    PRD_Desc: str | None = None
-    PRD_Price: Money
-    PRD_Stock: int
-    PRD_ImageUrl: str | None = None
-    PRD_IsActive: bool
-    PRD_CreatedAt: datetime | None = None
-    PRD_UpdatedAt: datetime | None = None
-    CAT_Name: str | None = None  # joined from Category
+    Id: int
+    CategoryId: int
+    Sku: str
+    Name: str
+    Description: str | None = None
+    Price: Money
+    Stock: int
+    ImageUrl: str | None = None
+    IsActive: bool
+    CreatedAt: datetime | None = None
+    UpdatedAt: datetime | None = None
+    CategoryName: str | None = None  # joined from Category
 
 
 # --------------------------------------------------------------- Customer
 class CustomerUpdate(BaseModel):
-    CUS_FirstName: str = Field(min_length=1, max_length=100)
-    CUS_LastName: str = Field(min_length=1, max_length=100)
-    CUS_Phone: str | None = Field(default=None, max_length=30)
-    CUS_Address: str | None = Field(default=None, max_length=500)
+    FirstName: str = Field(min_length=1, max_length=100)
+    LastName: str = Field(min_length=1, max_length=100)
+    Phone: str | None = Field(default=None, max_length=30)
+    Address: str | None = Field(default=None, max_length=500)
 
 
 class Customer(BaseModel):
-    CUS_Id: int
-    CUS_KeycloakId: str | None = None
-    CUS_Email: str
-    CUS_FirstName: str
-    CUS_LastName: str
-    CUS_Phone: str | None = None
-    CUS_Address: str | None = None
-    CUS_CreatedAt: datetime | None = None
+    Id: int
+    KeycloakId: str | None = None
+    Email: str
+    FirstName: str
+    LastName: str
+    Phone: str | None = None
+    Address: str | None = None
+    CreatedAt: datetime | None = None
 
 
 # ------------------------------------------------------------------ Order
 class OrderLineIn(BaseModel):
-    ORI_PRD_Id: int
-    ORI_Quantity: int = Field(ge=1, le=100)
+    ProductId: int
+    Quantity: int = Field(ge=1, le=100)
 
 
 class OrderCreate(BaseModel):
     items: list[OrderLineIn] = Field(min_length=1)
     # Falls back to the customer's saved address when omitted.
-    ORD_ShipAddress: str | None = Field(default=None, max_length=500)
+    ShipAddress: str | None = Field(default=None, max_length=500)
 
 
 class OrderStatusUpdate(BaseModel):
-    ORD_Status: OrderStatus
+    Status: OrderStatus
 
 
 class OrderItem(BaseModel):
-    ORI_Id: int
-    ORI_ORD_Id: int
-    ORI_PRD_Id: int
-    ORI_Quantity: int
-    ORI_UnitPrice: Money
-    ORI_LineTotal: Money
-    PRD_Name: str | None = None  # joined from Product
-    PRD_Sku: str | None = None
+    Id: int
+    OrderId: int
+    ProductId: int
+    Quantity: int
+    UnitPrice: Money
+    LineTotal: Money
+    ProductName: str | None = None  # joined from Product
+    ProductSku: str | None = None
 
 
 class Order(BaseModel):
-    ORD_Id: int
-    ORD_CUS_Id: int
-    ORD_Number: str
-    ORD_Status: OrderStatus
-    ORD_Total: Money
-    ORD_ShipAddress: str
-    ORD_CreatedAt: datetime | None = None
-    CUS_Email: str | None = None  # joined from Customer
+    Id: int
+    CustomerId: int
+    Number: str
+    Status: OrderStatus
+    Total: Money
+    ShipAddress: str
+    CreatedAt: datetime | None = None
+    CustomerEmail: str | None = None  # joined from Customer
     items: list[OrderItem] = []
 
 
