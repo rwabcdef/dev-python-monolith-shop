@@ -1,0 +1,37 @@
+
+Jenkins url:
+http://localhost:27480
+
+Stop container stack in docker desktop before building pipeline in Jenkins
+
+--------------------------------------------------------------
+Admin Powershell:
+Stop-Service jenkins
+Set-Service jenkins -StartupType Manual
+
+$env:JENKINS_HOME = "C:\ProgramData\Jenkins\.jenkins"
+& "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot\bin\java.exe" -jar "C:\Program Files\Jenkins\jenkins.war" --httpPort=27480
+
+3. Set the Jenkins app Python path.
+Go to Manage Jenkins → Nodes → Built-In Node → Configure, tick Environment variables, and add:
+
+Name	Value
+PYTHON	C:\Users\rwabc\AppData\Local\Python\pythoncore-3.14-64\python.exe
+
+Apply -> Save
+
+-----------------------------------
+# Credentials
+Add the credential in Jenkins (http://localhost:27480):
+
+Go to Manage Jenkins → Credentials.
+Click System, then Global credentials (unrestricted), then + Add Credentials.
+Fill in:
+Kind: Secret file
+Scope: Global
+File: browse to C:\Users\rwabc\Software\Development\python-monolith-shop\certs\norton-root.crt
+ID: extra-ca-cert. It must be exactly this, because the Jenkinsfile looks it up by this ID.
+Description: for example Norton root CA for Docker builds
+Click Create.
+Then stop your dev stack if it's running again (docker compose stop) and click Build Now. This build is the first to run "Start stack", which builds the Docker images, so expect it to take a few minutes.
+-----------------------------------
